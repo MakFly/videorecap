@@ -12,7 +12,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 
-from .config import data_dir, load_settings, save_settings
+from .config import data_dir, load_settings, output_language, save_settings
 from .doctor import run_doctor
 from .engines import make_engine
 from .files import write_atomic, write_atomic_stream
@@ -87,12 +87,6 @@ def _precheck(type_id: str, images: bool, article: bool = False) -> str | None:
 def _hint(value: object) -> str:
     """Whisper reads at most 224 tokens of initial prompt; 500 characters keeps well within it."""
     return value.strip()[:500] if isinstance(value, str) else ""
-
-
-def _language(value: object) -> str:
-    """Language an article action writes in; French unless the request names one."""
-    text = value.strip()[:40] if isinstance(value, str) else ""
-    return text or "français"
 
 
 def _attachment(name: str, ext: str) -> str:
@@ -201,7 +195,9 @@ def create_app(
         refused = _precheck(action, False, article=True)
         if refused:
             return error(400, refused)
-        language = _language(body.get("targetLanguage"))
+        language = output_language(
+            body.get("targetLanguage"), load_settings(), body.get("userLanguage")
+        )
         if isinstance(body.get("text"), str):
             text = body["text"]
             if not text.strip():
@@ -261,6 +257,7 @@ def create_app(
                 type=type_id,
                 images=images,
                 hint=_hint(body.get("hint")),
+                target_language=output_language(None, load_settings(), body.get("userLanguage")),
             )
             jobs.enqueue(job)
             return JSONResponse({"id": job.id}, status_code=201)
@@ -283,7 +280,9 @@ def create_app(
             if not text.strip():
                 return error(400, "texte vide")
             title = re.sub(r"\.[^.]+$", "", filename)
-            language = _language(params.get("targetLanguage"))
+            language = output_language(
+                params.get("targetLanguage"), load_settings(), params.get("userLanguage")
+            )
             return create_text_article(text, title, filename, action, language)
         is_transcript = ext == "txt"
         # A transcript has no picture to read.
@@ -292,12 +291,17 @@ def create_app(
         if refused:
             return error(400, refused)
         title = re.sub(r"\.[^.]+$", "", filename)
+        language = output_language(None, load_settings(), params.get("userLanguage"))
         if is_transcript:
             text = (await request.body()).decode("utf-8", errors="replace")
             if not text.strip():
                 return error(400, "transcription vide")
             job = create_job(
-                title=title, source=TranscriptSource(filename=filename), type=type_id, images=images
+                title=title,
+                source=TranscriptSource(filename=filename),
+                type=type_id,
+                images=images,
+                target_language=language,
             )
             write_atomic(job_dir(job.id) / "transcript.txt", text)
         else:
@@ -307,6 +311,7 @@ def create_app(
                 type=type_id,
                 images=images,
                 hint=_hint(params.get("hint")),
+                target_language=language,
             )
             await write_atomic_stream(job_dir(job.id) / f"source.{ext}", request.stream())
         jobs.enqueue(job)

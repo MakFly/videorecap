@@ -103,12 +103,12 @@ async def extract_frames(source: Path, folder: Path) -> list[Frame]:
 
 
 def parse_readings(answer: str, frames: list[Frame]) -> list[Reading]:
-    """Parses "[mm:ss] text" answer lines from the vision prompt; VIDE lines are dropped."""
+    """Parses "[mm:ss] text" answer lines from the vision prompt; EMPTY lines are dropped."""
     by_stamp = {format_stamp(f["t"]): f for f in frames}
     out: list[Reading] = []
     for stamp, text in re.findall(r"^\s*(\[\d+:\d{2}\])\s*(.+)$", answer, re.MULTILINE):
         frame = by_stamp.get(stamp)
         text = text.strip()
-        if frame and text and text != "VIDE":
+        if frame and text and text != "EMPTY":
             out.append({"t": frame["t"], "file": frame["file"], "text": text})
     return out

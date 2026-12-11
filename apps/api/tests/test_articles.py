@@ -61,7 +61,7 @@ def deps(engine, fetched: list[str]) -> Deps:
 def page_job(action="traduire"):
     url = "https://example.com/rag"
     return create_job(
-        title=url, source=PageSource(url=url), type=action, images=False, target_language="français"
+        title=url, source=PageSource(url=url), type=action, images=False, target_language="French"
     )
 
 
@@ -107,7 +107,7 @@ async def test_a_page_is_fetched_extracted_and_translated_whole_in_chunks():
     sent = "\n\n".join(text for _, text in engine.calls)
     for block in blocks:
         assert block in sent
-    assert "Écris en français" in engine.calls[0][0]
+    assert "Write in French" in engine.calls[0][0]
     assert "[§1]" not in sent
     assert (folder / "outputs" / "traduire.md").exists()
     assert not (folder / "outputs" / "traduire.parts").exists()
@@ -135,7 +135,7 @@ async def test_explain_gets_numbered_blocks_to_cite():
     system, text = engine.calls[0]
     assert "[§1] # RAG at scale" in text
     assert "[§2]" in text
-    assert "## Glossaire" in system
+    assert "Glossary" in system
 
 
 async def test_another_action_reuses_the_article_and_keeps_the_first_result(monkeypatch):
@@ -148,7 +148,12 @@ async def test_another_action_reuses_the_article_and_keeps_the_first_result(monk
     async with httpx2.AsyncClient(transport=transport, base_url="http://127.0.0.1:4318") as c:
         res = await c.post(
             "/api/jobs",
-            json={"kind": "article", "url": "https://example.com/rag", "action": "traduire"},
+            json={
+                "kind": "article",
+                "url": "https://example.com/rag",
+                "action": "traduire",
+                "targetLanguage": "French",
+            },
         )
         assert res.status_code == 201
         job_id = res.json()["id"]
@@ -158,14 +163,11 @@ async def test_another_action_reuses_the_article_and_keeps_the_first_result(monk
         await queue.drained()
         view = (await c.get(f"/api/jobs/{job_id}")).json()
         assert view["outputs"] == ["degrossir", "traduire"]
-        assert view["targetLanguage"] == "français"
+        assert view["targetLanguage"] == "French"
         assert fetched == ["https://example.com/rag"]
         out = await c.get(f"/api/jobs/{job_id}/outputs/degrossir", params={"download": "1"})
         assert out.status_code == 200
-        assert (
-            "Dégrossir" in out.headers["content-disposition"]
-            or "D%C3%A9" in out.headers["content-disposition"]
-        )
+        assert "Simplify" in out.headers["content-disposition"]
         assert (await c.get(f"/api/jobs/{job_id}/outputs/..%2Fjob")).status_code == 404
         assert (await c.get(f"/api/jobs/{job_id}/article")).status_code == 200
 
@@ -183,7 +185,7 @@ async def client(monkeypatch):
 async def test_the_actions_are_listed_in_order(client):
     actions = (await client.get("/api/actions")).json()
     assert [a["id"] for a in actions] == ["traduire", "degrossir", "expliquer"]
-    assert actions[1]["label"] == "Dégrossir"
+    assert actions[1]["label"] == "Simplify"
 
 
 async def test_a_bad_article_request_is_refused(client):

@@ -1,21 +1,21 @@
-# Réunion
+# Meeting
 
-## Résumé
-Trois à cinq lignes : objet de la réunion et résultat.
+## Summary
+Three to five lines: the purpose of the meeting and its outcome.
 
 ## Participants
-Les personnes qui parlent ou sont nommées, avec leur rôle s'il est dit. Pas
-de nom inventé : « un participant » si personne n'est nommé.
+The people who speak or are named, with their role if it is said. No
+invented name: "a participant" when nobody is named.
 
-## Sujets abordés
-Une puce par sujet, dans l'ordre : `[mm:ss] Sujet : positions exprimées.`
+## Topics discussed
+One bullet per topic, in order: `[mm:ss] Topic: positions expressed.`
 
-## Décisions
-Chaque décision prise, avec l'horodatage où elle est actée.
+## Decisions
+Each decision made, with the timestamp where it is settled.
 
 ## Actions
-Tableau `| Action | Responsable | Échéance | Horodatage |`. « Non dit » quand
-le responsable ou l'échéance ne sont pas donnés.
+Table `| Action | Owner | Due date | Timestamp |`. "Not stated" when the
+owner or the due date is not given.
 
-## Points en suspens
-Ce qui est reporté, bloqué ou sans décision.
+## Open items
+What is postponed, blocked or left without a decision.

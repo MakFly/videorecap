@@ -102,8 +102,8 @@ async def test_a_url_job_runs_every_step_and_writes_a_report_with_snapped_stamps
     assert job.language == "fr"
     assert "[31:29] deux branches" in (job_dir(job.id) / "report.md").read_text()
     prompt = calls.prompts[0]
-    assert "## Décisions" in prompt.system
-    assert "Source : Titre de la vidéo (https://example.com/v)" in prompt.text
+    assert "## Decisions" in prompt.system
+    assert "Source: Titre de la vidéo (https://example.com/v)" in prompt.text
 
 
 async def test_the_jobs_proper_nouns_reach_whisper_a_job_without_them_sends_an_empty_hint():
@@ -158,7 +158,7 @@ async def test_a_transcript_larger_than_the_local_context_goes_through_notes_kep
     job = await run(deps)
     assert job.status == "done"
     assert (job_dir(job.id) / "notes" / "01.md").exists()
-    assert "Notes horodatées" in calls.prompts[-1].text
+    assert "Timestamped notes" in calls.prompts[-1].text
 
 
 async def test_with_images_screen_readings_reach_the_writer():
@@ -168,7 +168,7 @@ async def test_with_images_screen_readings_reach_the_writer():
     )
     assert job.status == "done"
     assert calls.frames == 1
-    assert "[00:05] (écran) PRM 800k" in calls.prompts[-1].text
+    assert "[00:05] (screen) PRM 800k" in calls.prompts[-1].text
 
 
 async def test_no_speech_fails_the_job_with_a_clear_message_and_no_engine_call():
@@ -185,9 +185,9 @@ async def test_no_speech_fails_the_job_with_a_clear_message_and_no_engine_call()
     assert calls.prompts == []
 
 
-def test_vision_answers_keep_only_known_stamps_and_drop_vide():
+def test_vision_answers_keep_only_known_stamps_and_drop_empty():
     frames: list[Frame] = [{"t": 5, "file": "t00005.jpg"}, {"t": 65, "file": "t00065.jpg"}]
-    assert parse_readings("[00:05] Slide 1\n[01:05] VIDE\n[09:09] inventé", frames) == [
+    assert parse_readings("[00:05] Slide 1\n[01:05] EMPTY\n[09:09] made up", frames) == [
         {"t": 5, "file": "t00005.jpg", "text": "Slide 1"}
     ]
     assert MAX_FRAMES == 60

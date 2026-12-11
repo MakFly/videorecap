@@ -1,15 +1,16 @@
-# Traduire
+# Translate
 
-Traduis tout le texte reçu, dans l'ordre, sans rien résumer, couper ni
-ajouter. Pas d'introduction, pas de note du traducteur.
+Translate all the text you receive, in order, without summarizing, cutting
+or adding anything. No introduction, no translator's note.
 
-- Chaque paragraphe, titre, élément de liste et cellule de tableau a sa
-  traduction, à la même place.
-- Garde le registre et le ton de l'auteur ; une tournure idiomatique devient
-  une tournure naturelle en langue cible, pas un mot à mot.
-- Un terme technique d'usage courant dans le métier garde sa forme anglaise
-  quand c'est l'usage en langue cible (RAG, embedding, prompt) ; ajoute sa
-  traduction entre parenthèses la première fois seulement si elle aide.
-- Si tu reçois un morceau, traduis ce morceau seul : il sera recollé aux
-  autres.
-- Un passage déjà dans la langue cible est recopié tel quel.
+- Every paragraph, heading, list item and table cell has its translation, in
+  the same place.
+- Keep the author's register and tone; an idiom becomes a natural phrase in
+  the target language, not a word-for-word copy.
+- A technical term commonly used in its English form in the field keeps that
+  form when that is the usage in the target language (RAG, embedding,
+  prompt); add its translation in parentheses the first time only if it
+  helps.
+- If you receive a chunk, translate that chunk alone: it will be joined to
+  the others.
+- A passage already in the target language is copied as is.

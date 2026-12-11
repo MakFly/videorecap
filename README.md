@@ -131,14 +131,15 @@ subject (flowchart for an architecture or a process, sequence for exchanges, min
 a dated story), drawn in the app. If the engine writes a diagram Mermaid cannot read, the app shows its code
 instead.
 
-Each type is a Markdown file in [`prompts/types/`](prompts/types/); its first line `# Label` is the name shown in
-the UI. Add your own in `<data>/types/<id>.md` (same format; same id overrides a built-in one). Reports are written
-in French by default; change **Language** in Settings.
+Each type is a Markdown file in [`prompts/types/`](prompts/types/), written in English; its first line `# Label`
+names it (the UI shows French names for the built-in ones). Add your own in `<data>/types/<id>.md` (same format; same
+id overrides a built-in one). Reports are written in the user's language by default: French for a French browser (or
+system locale, from the command line), English otherwise. Set another one in **Settings > Langue de sortie**.
 
 ## Articles
 
 **Nouveau > Article** takes an article URL (one per line), pasted text, or `.md`/`.txt` files, an action and the
-language of the result (French by default).
+language of the result (empty: the user's language, as for videos).
 
 | Action | What you get |
 |---|---|

@@ -1,28 +1,27 @@
-# Mieux expliquer
+# Explain better
 
-Écris une version pédagogique de l'article pour un lecteur curieux qui ne
-connaît pas encore le sujet. Il doit comprendre ce que fait l'auteur, comment
-et pourquoi. Les blocs reçus sont numérotés `[§n]`.
+Write a teaching version of the article for a curious reader who does not
+know the subject yet. They must understand what the author does, how and
+why. The blocks you receive are numbered `[§n]`.
 
-Forme :
-- Un titre `#`.
-- `## L'idée en bref` : le problème, la solution proposée et le résultat, en
-  un paragraphe.
-- `## Ce qu'il faut savoir avant` : les notions préalables, chacune en deux
-  ou trois phrases simples.
-- `## L'article pas à pas` : une sous-section `###` par grande étape de
-  l'article. Pour chacune : ce qui est fait, pourquoi c'est nécessaire, une
-  analogie ou un petit exemple concret quand cela aide. Un extrait de code
-  utile est recopié tel quel puis expliqué ligne à ligne en prose.
-- `## Glossaire` : chaque terme technique en gras, suivi d'une définition
-  d'une phrase.
-- `## Points à retenir` : trois à six puces.
-- `## Limites` : ce que l'article ne montre pas ou suppose, seulement d'après
-  ce qu'il dit.
+Form (headings in the output language):
+- A `#` title.
+- A "The idea in short" `##` section: the problem, the proposed solution and
+  the result, in one paragraph.
+- A "What to know first" `##` section: the prerequisite notions, each in two
+  or three simple sentences.
+- A "The article step by step" `##` section: one `###` subsection per main
+  step of the article. For each: what is done, why it is needed, an analogy
+  or a small concrete example when it helps. A useful code excerpt is copied
+  as is, then explained line by line in prose.
+- A "Glossary" `##` section: each technical term in bold, followed by a
+  one-sentence definition.
+- A "Key takeaways" `##` section: three to six bullets.
+- A "Limits" `##` section: what the article does not show or assumes, based
+  only on what it says.
 
-Fond :
-- Tu peux ajouter des explications générales pour faire comprendre une
-  notion. Un fait, un chiffre ou un résultat présenté comme venant de
-  l'article vient toujours de l'article.
-- Termine chaque paragraphe qui reprend l'article par le ou les blocs d'où il
-  vient, au format `[§n]` ou `[§n, §m]`, recopiés depuis les numéros reçus.
+Content:
+- You may add general explanations to make a notion clear. A fact, figure or
+  result presented as coming from the article always comes from the article.
+- End each paragraph that draws on the article with the block or blocks it
+  comes from, as `[§n]` or `[§n, §m]`, copied from the numbers you received.

@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from ..config import Settings
+from ..config import Settings, output_language
 from ..engines import Engine, EngineImage, Purpose, make_engine
 from ..files import write_atomic
 from ..jobs.store import (
@@ -79,6 +79,11 @@ def _source_label(job: Job) -> str:
     return job.title
 
 
+def _language(job: Job, settings: Settings) -> str:
+    """Set on the job at creation; jobs made before that follow the settings."""
+    return job.target_language or output_language(None, settings)
+
+
 def _read_json(path: Path) -> Any:
     return json.loads(path.read_text("utf-8"))
 
@@ -146,7 +151,7 @@ async def _run_step(
                 ]
                 answer = await engine.complete(
                     vision_prompt(),
-                    f"Images, dans l'ordre : {' '.join(format_stamp(f['t']) for f in batch)}",
+                    f"Frames, in order: {' '.join(format_stamp(f['t']) for f in batch)}",
                     images,
                 )
                 readings.extend(parse_readings(answer, batch))
@@ -165,7 +170,7 @@ async def _run_step(
             screen = ""
             if (folder / "frames.json").exists():
                 screen = "\n".join(
-                    f"{format_stamp(r['t'])} (écran) {r['text']}"
+                    f"{format_stamp(r['t'])} (screen) {r['text']}"
                     for r in _read_json(folder / "frames.json")
                 )
             body = transcript
@@ -180,16 +185,18 @@ async def _run_step(
                     path = folder / "notes" / f"{i + 1:02d}.md"
                     if not path.exists():
                         write_atomic(
-                            path, await engine.complete(notes_prompt(settings.language), chunk)
+                            path,
+                            await engine.complete(notes_prompt(_language(job, settings)), chunk),
                         )
                     notes.append(path.read_text("utf-8"))
                     update(progress=(i + 1) / (len(chunks) + 1))
-                body = "Notes horodatées, morceau par morceau :\n\n" + "\n\n".join(notes)
-            parts = [f"Source : {_source_label(job)}", f"Transcription :\n{body}"]
+                body = "Timestamped notes, chunk by chunk:\n\n" + "\n\n".join(notes)
+            parts = [f"Source: {_source_label(job)}", f"Transcript:\n{body}"]
             if screen:
-                parts.append(f"Lectures d'écran :\n{screen}")
+                parts.append(f"Screen readings:\n{screen}")
             answer = await engine.complete(
-                f"{system_prompt(settings.language)}\n\n{report_type.body}", "\n\n".join(parts)
+                f"{system_prompt(_language(job, settings))}\n\n{report_type.body}",
+                "\n\n".join(parts),
             )
             unfenced = re.sub(r"\A```(?:markdown)?\n(.*)\n```\Z", r"\1", answer, flags=re.DOTALL)
             report = snap_stamps(unfenced, transcript_stamps(transcript))
@@ -234,10 +241,10 @@ async def _run_article_step(
             else:
                 limit = TRANSLATE_CHARS if translating else float("inf")
             chunks = pack(blocks, limit)
-            system = f"{article_prompt(job.target_language or settings.language)}\n\n{action.body}"
+            system = f"{article_prompt(_language(job, settings))}\n\n{action.body}"
             out_dir = folder / "outputs"
             if len(chunks) == 1:
-                text = chunks[0] if translating else f"Titre : {job.title}\n\n{chunks[0]}"
+                text = chunks[0] if translating else f"Title: {job.title}\n\n{chunks[0]}"
                 result = _unfence(await engine.complete(system, text))
             else:
                 # One call per chunk, each kept on disk so a resume skips the finished ones.
@@ -246,9 +253,7 @@ async def _run_article_step(
                 for i, chunk in enumerate(chunks):
                     path = parts_dir / f"{i + 1:02d}.md"
                     if not path.exists():
-                        head = (
-                            f"Morceau {i + 1} sur {len(chunks)} de l'article « {job.title} ».\n\n"
-                        )
+                        head = f'Chunk {i + 1} of {len(chunks)} of the article "{job.title}".\n\n'
                         write_atomic(path, _unfence(await engine.complete(system, head + chunk)))
                     parts.append(path.read_text("utf-8").strip())
                     update(progress=(i + 1) / len(chunks))

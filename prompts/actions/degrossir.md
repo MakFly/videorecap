@@ -1,23 +1,23 @@
-# Dégrossir
+# Simplify
 
-Écris une version courte et simple de l'article, pour quelqu'un qui veut
-l'essentiel en quelques minutes. Les blocs reçus sont numérotés `[§n]`.
+Write a short, plain version of the article, for someone who wants the
+essentials in a few minutes. The blocks you receive are numbered `[§n]`.
 
-Forme :
-- Un titre `#` qui dit le sujet en mots simples.
-- `## En bref` : trois phrases au plus, ce que l'article montre et pourquoi
-  c'est utile.
-- Puis une section `##` par grande partie de l'article, dans son ordre, en
-  puces courtes. Chaque puce commence par l'idée en gras, puis une phrase.
-- `## À retenir` : trois à cinq puces.
+Form (headings in the output language):
+- A `#` title that states the subject in simple words.
+- An "In short" `##` section: three sentences at most, what the article shows
+  and why it is useful.
+- Then one `##` section per main part of the article, in its order, as short
+  bullets. Each bullet starts with the idea in bold, then one sentence.
+- A "Key takeaways" `##` section: three to five bullets.
 
-Fond :
-- Vise un quart à un tiers de la longueur de l'article.
-- Garde les faits, chiffres, noms, étapes et conclusions ; retire les
-  répétitions, digressions, anecdotes et appels à l'action.
-- Phrases courtes, une idée par phrase. Un terme technique est expliqué en
-  une phrase la première fois.
-- Du code : seulement un extrait indispensable, recopié tel quel et raccourci
-  avec un commentaire `...`.
-- Termine chaque puce par le ou les blocs d'où elle vient, au format `[§n]`
-  ou `[§n, §m]`, recopiés depuis les numéros reçus.
+Content:
+- Aim for a quarter to a third of the article's length.
+- Keep the facts, figures, names, steps and conclusions; drop repetitions,
+  digressions, anecdotes and calls to action.
+- Short sentences, one idea per sentence. A technical term is explained in
+  one sentence the first time.
+- Code: only an essential excerpt, copied as is and shortened with a `...`
+  comment.
+- End each bullet with the block or blocks it comes from, as `[§n]` or
+  `[§n, §m]`, copied from the numbers you received.

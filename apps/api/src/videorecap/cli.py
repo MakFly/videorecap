@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from typing import NoReturn
 
-from .config import load_settings
+from .config import load_settings, output_language
 from .doctor import run_doctor
 from .engines import make_engine
 from .files import write_atomic
@@ -80,6 +80,7 @@ async def _run(target: str, type_id: str, images: bool, hint: str, out: str | No
         type=type_id,
         images=transcript is None and images,
         hint=hint.strip()[:500],
+        target_language=output_language(None, settings),
     )
     if transcript is not None:
         write_atomic(job_dir(job.id) / "transcript.txt", transcript)

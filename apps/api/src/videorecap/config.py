@@ -33,7 +33,8 @@ class Settings(Camel):
     local_vision_model: str = ""
     local_context_tokens: int = 8192
     whisper_model: str = "auto"
-    language: str = "français"
+    # "auto": the user's language (browser, else system locale), French or English.
+    language: str = "auto"
 
 
 DEFAULT_SETTINGS = Settings()
@@ -79,6 +80,26 @@ def parse_settings(raw: object) -> Settings:
         whisper_model=text("whisperModel", "auto") or "auto",
         language=text("language", d.language) or d.language,
     )
+
+
+def user_language(locale: str | None = None) -> str:
+    """French for a French browser or system locale, English otherwise."""
+    if locale is None:
+        locale = next(
+            (os.environ[v] for v in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(v)), ""
+        )
+    return "French" if locale.strip().lower().startswith("fr") else "English"
+
+
+def output_language(requested: object, settings: Settings, browser: object = None) -> str:
+    """Language a job writes in: the one asked for, else the settings, else the user's own
+    (the browser's when the UI sends it, else the system locale)."""
+    for value in (requested, settings.language):
+        if isinstance(value, str) and value.strip() and value.strip().lower() != "auto":
+            return value.strip()[:40]
+    if isinstance(browser, str) and browser.strip():
+        return user_language(browser)
+    return user_language()
 
 
 def load_settings() -> Settings:

@@ -1,20 +1,20 @@
-# Cours ou conférence
+# Lecture or talk
 
-## Résumé
-Cinq lignes au plus : le sujet, ce que l'auditeur doit retenir.
+## Summary
+Five lines at most: the subject, what the listener must remember.
 
-## Notions clés
-Une puce par notion : définition donnée par l'orateur, horodatage.
+## Key notions
+One bullet per notion: the definition given by the speaker, timestamp.
 
-## Plan du cours
-Les parties dans l'ordre : `[mm:ss] Titre : contenu en deux phrases.`
+## Outline
+The parts in order: `[mm:ss] Title: content in two sentences.`
 
-## Exemples et démonstrations
-Chaque exemple, schéma ou calcul présenté, avec ce qu'il montre.
+## Examples and demonstrations
+Each example, diagram or calculation presented, with what it shows.
 
-## Chiffres, références et travaux cités
-Articles, auteurs, jeux de données, résultats chiffrés, avec horodatage.
+## Figures, references and cited work
+Papers, authors, datasets, numeric results, with timestamps.
 
-## Questions pour réviser
-Cinq questions dont la réponse se trouve dans la vidéo, suivies de
-l'horodatage où chercher.
+## Review questions
+Five questions whose answer is in the video, followed by the timestamp where
+to look.

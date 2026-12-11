@@ -1,22 +1,21 @@
-# Tutoriel
+# Tutorial
 
-## Objectif
-Ce que l'on sait faire à la fin, en deux phrases.
+## Goal
+What you can do at the end, in two sentences.
 
-## Prérequis
-Outils, versions, comptes et connaissances nécessaires, tels que dits ou
-montrés.
+## Prerequisites
+Tools, versions, accounts and knowledge needed, as said or shown.
 
-## Étapes
-Liste numérotée, une étape par action : `[mm:ss] Action`, puis les commandes,
-réglages ou extraits de code exacts quand ils sont dits ou lus à l'écran, en
-bloc de code.
+## Steps
+Numbered list, one step per action: `[mm:ss] Action`, then the exact
+commands, settings or code excerpts when they are said or read on screen, in
+a code block.
 
-## Pièges signalés
-Erreurs, avertissements et contournements mentionnés.
+## Pitfalls mentioned
+Errors, warnings and workarounds mentioned.
 
-## Résultat attendu
-Ce que l'on doit voir quand tout marche.
+## Expected result
+What you should see when everything works.
 
-## Ressources citées
-Liens, documents et outils nommés.
+## Resources cited
+Links, documents and tools named.

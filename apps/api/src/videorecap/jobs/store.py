@@ -71,7 +71,7 @@ class Job(Camel):
     error: str | None = None
     device: str | None = None
     language: str | None = None
-    # Language an article action writes in; absent on video jobs.
+    # Language the job writes in, set at creation; absent on older jobs.
     target_language: str | None = None
 
     @property

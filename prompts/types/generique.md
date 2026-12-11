@@ -1,22 +1,22 @@
-# Générique
+# General
 
-## Résumé
-Cinq lignes au plus : le sujet, la thèse ou le but, la conclusion.
+## Summary
+Five lines at most: the subject, the thesis or goal, the conclusion.
 
-## Points clés
-5 à 10 puces, chacune une idée complète.
+## Key points
+5 to 10 bullets, each one a complete idea.
 
-## Déroulé
-Une puce par partie, dans l'ordre : `[mm:ss] Titre court : ce qui y est dit.`
+## Walkthrough
+One bullet per part, in order: `[mm:ss] Short title: what is said there.`
 
-## Chiffres et faits cités
-Puces avec l'horodatage de la ligne où ils apparaissent.
+## Figures and facts cited
+Bullets with the timestamp of the line where they appear.
 
-## Outils, produits et noms cités
-Puces : nom, puis ce qui en est dit.
+## Tools, products and names cited
+Bullets: the name, then what is said about it.
 
-## Actions et recommandations
-Ce que l'orateur conseille de faire, à l'impératif.
+## Actions and recommendations
+What the speaker advises to do, in the imperative.
 
-## Questions ouvertes
-Ce qui reste flou, contesté ou annoncé sans être traité.
+## Open questions
+What remains unclear, disputed, or announced without being covered.
