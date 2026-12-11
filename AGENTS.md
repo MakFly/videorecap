@@ -3,7 +3,8 @@
 Rules for agents working in this repo. `CLAUDE.md` is a link to this file.
 
 - Specs live in `docs/prd/NN-name.md` with `NN-name.tasks.md` and
-  `NN-name.checklists.md` next to them. Read the PRD before changing behavior.
+  `NN-name.checklists.md` next to them. `docs/` stays local: git ignores it,
+  never commit it. Read the PRD before changing behavior.
 - Monorepo: `apps/api/` is the Python API (FastAPI, uv, package
   `videorecap`), `apps/web/` the React UI and `server.ts`, the Bun server that
   serves it and forwards `/api/*` to the API. `prompts/` stays at the root.

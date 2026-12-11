@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/logo.png" alt="videorecap logo" width="128"></p>
+<p align="center"><img src="assets/logo.png" alt="videorecap logo" width="128"></p>
 
 # videorecap
 
@@ -213,12 +213,11 @@ make check       # tsc and pyright, Biome and ruff, pytest
 | `apps/api/` | Python API (FastAPI): routes, job queue, pipeline, engines, CLI, Whisper worker, tests |
 | `apps/web/` | React UI and `server.ts`, the Bun server that serves it and forwards `/api/*` to the API |
 | `prompts/` | report prompts and types, read by the API |
-| `docs/prd/` | specs and task lists |
 
 The browser only talks to the UI server (port 4317); the API (port 4318) also checks the Host and Origin headers
 itself. JSON keys stay camelCase on both sides; the UI's copies of the API types are in `apps/web/src/api.ts`.
 
-Specs and task lists live in [`docs/prd/`](docs/prd/). Agent rules: [`AGENTS.md`](AGENTS.md).
+Agent rules: [`AGENTS.md`](AGENTS.md).
 
 ## License
 
