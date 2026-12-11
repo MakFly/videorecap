@@ -1,16 +1,50 @@
 import { Upload, X } from "lucide-react";
-import { type DragEvent, type FormEvent, useId, useState } from "react";
+import { type DragEvent, type FormEvent, type ReactNode, useId, useState } from "react";
 import { api, type ReportTypeView } from "../api.ts";
+import { NewArticle } from "./new-article.tsx";
 import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select.tsx";
+import { Tabs, TabsList, TabsTrigger } from "./ui/tabs.tsx";
 import { Textarea } from "./ui/textarea.tsx";
 
 const fileKey = (f: File) => `${f.name}-${f.size}-${f.lastModified}`;
 
-export function NewJob(props: { types: ReportTypeView[]; onCreated: (ids: string[]) => void }) {
+type Mode = "video" | "article";
+
+/** What to process: a video (transcribed, then reported) or an article (transformed). */
+export function NewJob(props: {
+  types: ReportTypeView[];
+  actions: ReportTypeView[];
+  onCreated: (ids: string[]) => void;
+}) {
+  const [mode, setMode] = useState<Mode>("video");
+  const switcher = (
+    <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+      <TabsList variant="line" aria-label="Que traiter" className="rounded-none border-b p-0">
+        <TabsTrigger value="video" className="flex-none px-3">
+          Vidéo
+        </TabsTrigger>
+        <TabsTrigger value="article" className="flex-none px-3">
+          Article
+        </TabsTrigger>
+      </TabsList>
+    </Tabs>
+  );
+  return mode === "video" ? (
+    <NewVideo types={props.types} switcher={switcher} onCreated={props.onCreated} />
+  ) : (
+    <NewArticle actions={props.actions} switcher={switcher} onCreated={props.onCreated} />
+  );
+}
+
+function NewVideo(props: {
+  types: ReportTypeView[];
+  switcher: ReactNode;
+  onCreated: (ids: string[]) => void;
+}) {
   const ids = useId();
   const [files, setFiles] = useState<File[]>([]);
   const [urls, setUrls] = useState("");
@@ -77,6 +111,7 @@ export function NewJob(props: { types: ReportTypeView[]; onCreated: (ids: string
       aria-labelledby={`${ids}-title`}
       className="mx-auto max-w-[640px] space-y-6 px-5 py-8 md:px-8 md:py-12"
     >
+      {props.switcher}
       <header className="space-y-1">
         <h1 id={`${ids}-title`} className="text-[17px] font-medium">
           Nouveau compte rendu

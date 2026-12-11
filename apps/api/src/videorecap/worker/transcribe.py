@@ -1,7 +1,7 @@
 """Transcribe one audio or video file with faster-whisper, on the GPU when CTranslate2 sees one.
 
-Usage: transcribe.py <media> <out.txt> <model|auto> [language] [hint]
-       transcribe.py --probe
+Usage: python -m videorecap.worker.transcribe <media> <out.txt> <model|auto> [language] [hint]
+       python -m videorecap.worker.transcribe --probe
 Prints JSON lines on stdout: start, progress, done. Writes "[mm:ss] text" lines to
 <out.txt>.part, then renames it. Exit 3 when no speech was found.
 VIDEORECAP_WHISPER_DEVICE=cpu forces the CPU. The hint (expected proper nouns) is

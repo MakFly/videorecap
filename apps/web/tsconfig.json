@@ -13,8 +13,8 @@
     "verbatimModuleSyntax": true,
     "types": ["bun"],
     "paths": {
-      "@/*": ["./src/web/*"]
+      "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "tests"]
+  "include": ["src", "scripts", "server.ts"]
 }

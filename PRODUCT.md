@@ -9,8 +9,8 @@ web
 ## Stack
 
 Bun.serve with HTML imports, React 19, Tailwind 4 (decided in `docs/prd/01-webapp-locale.tasks.md`), shadcn/ui
-components in `src/web/components/ui/` with lucide icons. Dark theme whose values were measured on affectui.com
-(11/12/2026), in `src/web/styles.css`.
+components in `apps/web/src/components/ui/` with lucide icons. Dark theme whose values were measured on affectui.com
+(11/12/2026), in `apps/web/src/styles.css`.
 
 ## Users
 

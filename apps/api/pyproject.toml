@@ -1,0 +1,52 @@
+[project]
+name = "videorecap"
+version = "0.1.0"
+description = "Local API that transcribes a video with faster-whisper and writes a structured report with Claude or a local model."
+license = "MIT"
+requires-python = ">=3.13"
+dependencies = [
+  "anthropic",
+  "fastapi",
+  "faster-whisper",
+  "pydantic",
+  "trafilatura>=2.4.0",
+  "uvicorn",
+]
+
+[project.optional-dependencies]
+# faster-whisper needs cuBLAS 12 and cuDNN 9 on the GPU and does not bring them itself.
+cuda = ["nvidia-cublas-cu12", "nvidia-cudnn-cu12==9.*"]
+
+[project.scripts]
+videorecap = "videorecap.cli:main"
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "ASYNC"]
+# ruff format owns the line width; the strings it cannot split stay as they are.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# The CLI runs one job and nothing else waits on its event loop.
+"src/videorecap/cli.py" = ["ASYNC240"]
+# Tests read the files the code under test just wrote.
+"tests/**" = ["ASYNC240"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+include = ["src", "tests"]
+pythonVersion = "3.13"

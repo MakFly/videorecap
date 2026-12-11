@@ -22,11 +22,14 @@ import {
   useState,
 } from "react";
 import Markdown, { type Components } from "react-markdown";
+import SyntaxHighlighter from "react-syntax-highlighter";
+import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import remarkGfm from "remark-gfm";
 import {
   api,
   formatBytes,
   formatDate,
+  isArticle,
   type JobView,
   type Reading,
   type ReportTypeView,
@@ -50,13 +53,14 @@ const STATUS_BADGE = {
   stopped: "warning",
 } as const;
 
-type Tab = "report" | "transcript" | "images";
+/** report, transcript, images; for an article, original and out:<action>. */
+type Tab = string;
 type Loaded =
   | { state: "loading" }
   | { state: "error"; message: string }
   | { state: "ok"; text: string };
 
-function useText(id: string, kind: "report" | "transcript", ready: boolean): Loaded | null {
+function useText(id: string, kind: string, ready: boolean): Loaded | null {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   useEffect(() => {
     if (!ready) {
@@ -174,7 +178,7 @@ const linkStamps = (md: string) =>
     .join("");
 
 /** Text of a fenced block when its language is mermaid, read from the Markdown tree. */
-function mermaidSource(node: unknown): string | null {
+function fencedCode(node: unknown): { language: string | null; text: string } | null {
   const code = (
     node as {
       children?: {
@@ -184,19 +188,63 @@ function mermaidSource(node: unknown): string | null {
       }[];
     }
   )?.children?.[0];
-  const classes = code?.properties?.className;
-  if (code?.tagName !== "code" || !Array.isArray(classes) || !classes.includes("language-mermaid"))
-    return null;
-  return code.children?.map((c) => c.value ?? "").join("") ?? null;
+  if (code?.tagName !== "code") return null;
+  const classes = code.properties?.className;
+  const tag = Array.isArray(classes)
+    ? classes.find((c): c is string => typeof c === "string" && c.startsWith("language-"))
+    : undefined;
+  return {
+    language: tag ? tag.slice("language-".length) : null,
+    text: (code.children?.map((c) => c.value ?? "").join("") ?? "").replace(/\n$/, ""),
+  };
 }
 
-/** Opens the transcript at a timestamp; read by the stamp buttons inside the Markdown. */
-const StampContext = createContext<(stamp: string) => void>(() => {});
+/** Theme colors on the report's own code background; highlight.js guesses an unnamed language. */
+const CODE_STYLE = {
+  background: "var(--color-card)",
+  padding: "0.75rem 1rem",
+  margin: "0 0 0.9rem",
+  borderRadius: 4,
+};
+
+const CodeBlock = memo(function CodeBlock(props: { language: string | null; code: string }) {
+  return (
+    <SyntaxHighlighter
+      language={props.language ?? undefined}
+      style={atomOneDark}
+      customStyle={CODE_STYLE}
+    >
+      {props.code}
+    </SyntaxHighlighter>
+  );
+});
+
+/** Turns article citations [§3] or [§3, §5] into links #3, #5 to the original's blocks. */
+const linkParas = (md: string) =>
+  md
+    .split(/(```[\s\S]*?```)/)
+    .map((part, i) =>
+      i % 2 === 1
+        ? part
+        : part.replace(/\[(§\d+(?:,\s*§\d+)*)\](?!\()/g, (_all, list: string) =>
+            list
+              .split(/,\s*/)
+              .map((p) => `[#${p.slice(1)}](#p-${p.slice(1)})`)
+              .join(" "),
+          ),
+    )
+    .join("");
+
+/**
+ * Opens the transcript at a timestamp (t-mm:ss) or the original article at a block (p-n); read
+ * by the link buttons inside the Markdown.
+ */
+const AnchorContext = createContext<(anchor: string) => void>(() => {});
 
 function StampLink({ href, children }: ComponentProps<"a">) {
-  const onStamp = useContext(StampContext);
-  return href?.startsWith("#t-") ? (
-    <button type="button" className="stamp" onClick={() => onStamp(href.slice(3))}>
+  const onAnchor = useContext(AnchorContext);
+  return href?.startsWith("#t-") || href?.startsWith("#p-") ? (
+    <button type="button" className="stamp" onClick={() => onAnchor(href.slice(1))}>
       {children}
     </button>
   ) : (
@@ -217,8 +265,10 @@ const MARKDOWN_COMPONENTS: Components = {
     </div>
   ),
   pre: ({ node, children }) => {
-    const diagram = mermaidSource(node);
-    return diagram !== null ? <MermaidDiagram code={diagram} /> : <pre>{children}</pre>;
+    const code = fencedCode(node);
+    if (code === null) return <pre>{children}</pre>;
+    if (code.language === "mermaid") return <MermaidDiagram code={code.text} />;
+    return <CodeBlock language={code.language} code={code.text} />;
   },
   a: StampLink,
 };
@@ -226,16 +276,81 @@ const REMARK_PLUGINS = [remarkGfm];
 
 const ReportView = memo(function ReportView(props: {
   text: string;
-  onStamp: (stamp: string) => void;
+  article: boolean;
+  onAnchor: (anchor: string) => void;
 }) {
   return (
-    <StampContext.Provider value={props.onStamp}>
+    <AnchorContext.Provider value={props.onAnchor}>
       <article className="report">
         <Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
-          {linkStamps(props.text)}
+          {props.article ? linkParas(props.text) : linkStamps(props.text)}
         </Markdown>
       </article>
-    </StampContext.Provider>
+    </AnchorContext.Provider>
+  );
+});
+
+/** Blocks separated by a blank line, a fenced code block kept whole: the API numbers the same. */
+function splitBlocks(md: string): string[] {
+  const blocks: string[] = [];
+  let current: string[] = [];
+  let fenced = false;
+  for (const line of md.split("\n")) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      fenced = !fenced;
+      if (fenced && current.length) {
+        blocks.push(current.join("\n"));
+        current = [];
+      }
+      if (!fenced) {
+        blocks.push([...current, line].join("\n"));
+        current = [];
+        continue;
+      }
+    }
+    if (!fenced && !line.trim()) {
+      if (current.length) blocks.push(current.join("\n"));
+      current = [];
+      continue;
+    }
+    current.push(line);
+  }
+  if (current.length) blocks.push(current.join("\n"));
+  return blocks;
+}
+
+/** The extracted article, block by block with its number, so a [§n] citation can land on it. */
+const OriginalView = memo(function OriginalView(props: { text: string; target: string | null }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (props.target && ref.current) {
+      ref.current.scrollIntoView({ block: "center" });
+      ref.current.focus();
+    }
+  }, [props.target]);
+  return (
+    <div className="report">
+      {splitBlocks(props.text).map((block, i) => {
+        const n = String(i + 1);
+        const isTarget = n === props.target;
+        return (
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: blocks are static, numbered by position
+            key={i}
+            ref={isTarget ? ref : undefined}
+            tabIndex={isTarget ? -1 : undefined}
+            className={`grid grid-cols-[3rem_minmax(0,1fr)] rounded-md ${isTarget ? "bg-info-soft" : ""}`}
+          >
+            <span className="pt-[0.35em] font-mono text-[12px] text-info">#{n}</span>
+            <div className="min-w-0">
+              <Markdown remarkPlugins={REMARK_PLUGINS} components={MARKDOWN_COMPONENTS}>
+                {block}
+              </Markdown>
+            </div>
+          </div>
+        );
+      })}
+    </div>
   );
 });
 
@@ -326,21 +441,29 @@ function ImagesView({ id }: { id: string }) {
 export function JobDetail(props: {
   job: JobView;
   types: ReportTypeView[];
+  actions: ReportTypeView[];
   onChange: () => void;
   go: Navigate;
 }) {
   const { job } = props;
+  const article = isArticle(job);
   const ids = useId();
-  const [tab, setTab] = useState<Tab>("report");
+  const [tab, setTab] = useState<Tab>(() =>
+    !article
+      ? "report"
+      : job.outputs.includes(job.type) || job.outputs.length === 0
+        ? `out:${job.type}`
+        : `out:${job.outputs[0]}`,
+  );
   const [target, setTarget] = useState<string | null>(null);
   const [redoType, setRedoType] = useState(job.type);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
 
-  const openStamp = useCallback((stamp: string) => {
-    setTarget(stamp);
-    setTab("transcript");
+  const openAnchor = useCallback((anchor: string) => {
+    setTarget(anchor.slice(2));
+    setTab(anchor.startsWith("p-") ? "original" : "transcript");
   }, []);
 
   const [pdfBusy, setPdfBusy] = useState(false);
@@ -351,7 +474,10 @@ export function JobDetail(props: {
     setNotice(null);
     try {
       const { downloadReportPdf } = await import("../lib/report-pdf.tsx");
-      await downloadReportPdf(job.title, report.text);
+      await downloadReportPdf(
+        shownAction ? `${job.title} (${actionLabel(shownAction)})` : job.title,
+        report.text,
+      );
       setNotice({ tone: "ok", text: "PDF téléchargé" });
     } catch (e) {
       setNotice({ tone: "bad", text: `PDF impossible : ${(e as Error).message}` });
@@ -361,10 +487,27 @@ export function JobDetail(props: {
   };
 
   const done = (name: string) => job.steps.some((s) => s.name === name && s.state === "done");
-  const report = useText(job.id, "report", done("report"));
+  const actionLabel = (id: string) => props.actions.find((a) => a.id === id)?.label ?? id;
+  /** For an article: the action whose result is on screen (or the last one, on Original). */
+  const shownAction = article
+    ? tab.startsWith("out:")
+      ? tab.slice(4)
+      : (job.outputs.at(-1) ?? null)
+    : null;
+  const reportReady = article
+    ? shownAction !== null && job.outputs.includes(shownAction)
+    : done("report");
+  const report = useText(job.id, shownAction ? `outputs/${shownAction}` : "report", reportReady);
+  const articleReady = article && (job.source.kind === "text" || done("text"));
+  const original = useText(job.id, "article", articleReady && tab === "original");
   const transcript = useText(job.id, "transcript", done("transcript") && tab === "transcript");
   const active = job.status === "queued" || job.status === "running";
-  const typeLabel = props.types.find((t) => t.id === job.type)?.label ?? job.type;
+  const typeLabel = article
+    ? actionLabel(job.type)
+    : (props.types.find((t) => t.id === job.type)?.label ?? job.type);
+  const outputTabs = article
+    ? props.actions.map((a) => a.id).filter((id) => id === job.type || job.outputs.includes(id))
+    : [];
 
   const act = async (fn: () => Promise<unknown>, success: string) => {
     setBusy(true);
@@ -380,25 +523,38 @@ export function JobDetail(props: {
     }
   };
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "report", label: "Compte rendu" },
-    { id: "transcript", label: "Transcription" },
-    ...(job.images ? [{ id: "images" as Tab, label: "Images" }] : []),
-  ];
+  const tabs: { id: Tab; label: string }[] = article
+    ? [
+        ...outputTabs.map((id) => ({ id: `out:${id}`, label: actionLabel(id) })),
+        { id: "original", label: "Original" },
+      ]
+    : [
+        { id: "report", label: "Compte rendu" },
+        { id: "transcript", label: "Transcription" },
+        ...(job.images ? [{ id: "images" as Tab, label: "Images" }] : []),
+      ];
 
-  const stats: { label: string; value: string }[] = [
-    { label: "Type", value: typeLabel },
-    {
-      label: "Transcription",
-      value: job.device
-        ? `${job.device.replace(/^cuda\b/, "GPU").replace(/^cpu\b/, "processeur")}${job.language ? `, ${job.language}` : ""}`
-        : job.source.kind === "transcript"
-          ? "fournie (.txt)"
-          : "pas encore",
-    },
-    { label: "Créé", value: formatDate(job.createdAt) },
-    { label: "Disque", value: formatBytes(job.sizeBytes) },
-  ];
+  const stats: { label: string; value: string }[] = article
+    ? [
+        { label: "Action", value: typeLabel },
+        { label: "Langue du résultat", value: job.targetLanguage ?? "français" },
+        { label: "Créé", value: formatDate(job.createdAt) },
+        { label: "Disque", value: formatBytes(job.sizeBytes) },
+      ]
+    : [
+        { label: "Type", value: typeLabel },
+        {
+          label: "Transcription",
+          value: job.device
+            ? `${job.device.replace(/^cuda\b/, "GPU").replace(/^cpu\b/, "processeur")}${job.language ? `, ${job.language}` : ""}`
+            : job.source.kind === "transcript"
+              ? "fournie (.txt)"
+              : "pas encore",
+        },
+        { label: "Créé", value: formatDate(job.createdAt) },
+        { label: "Disque", value: formatBytes(job.sizeBytes) },
+      ];
+  const choices = article ? props.actions : props.types;
 
   return (
     <div className="mx-auto max-w-[1320px] space-y-6 px-5 py-6 md:px-10 md:py-8 print:max-w-none print:p-0">
@@ -408,9 +564,10 @@ export function JobDetail(props: {
             {job.title}
           </h1>
           <p className="min-w-0 truncate text-[12px] text-muted-foreground">
-            {job.source.kind === "url" && job.source.url === job.title ? (
+            {(job.source.kind === "url" || job.source.kind === "page") &&
+            job.source.url === job.title ? (
               "Titre lu au téléchargement"
-            ) : job.source.kind === "url" ? (
+            ) : job.source.kind === "url" || job.source.kind === "page" ? (
               <a
                 href={job.source.url}
                 target="_blank"
@@ -489,10 +646,16 @@ export function JobDetail(props: {
             Reprendre
           </Button>
         )}
-        {done("report") && (
+        {reportReady && (
           <>
             <Button asChild>
-              <a href={`/api/jobs/${job.id}/report?download=1`}>
+              <a
+                href={
+                  shownAction
+                    ? `/api/jobs/${job.id}/outputs/${shownAction}?download=1`
+                    : `/api/jobs/${job.id}/report?download=1`
+                }
+              >
                 <Download aria-hidden="true" />
                 Télécharger le .md
               </a>
@@ -504,7 +667,13 @@ export function JobDetail(props: {
               onClick={() =>
                 report?.state === "ok" &&
                 navigator.clipboard.writeText(report.text).then(
-                  () => setNotice({ tone: "ok", text: "Compte rendu copié" }),
+                  () =>
+                    setNotice({
+                      tone: "ok",
+                      text: shownAction
+                        ? `${actionLabel(shownAction)} copié`
+                        : "Compte rendu copié",
+                    }),
                   () => setNotice({ tone: "bad", text: "Copie refusée par le navigateur" }),
                 )
               }
@@ -535,18 +704,26 @@ export function JobDetail(props: {
             </a>
           </Button>
         )}
-        {done("transcript") && !active && (
+        {articleReady && (
+          <Button asChild variant="secondary">
+            <a href={`/api/jobs/${job.id}/article?download=1`}>
+              <Download aria-hidden="true" />
+              Original .md
+            </a>
+          </Button>
+        )}
+        {(article ? articleReady : done("transcript")) && !active && (
           <span className="flex items-center gap-1.5">
             <Select value={redoType} onValueChange={setRedoType}>
               <SelectTrigger
                 id={`${ids}-redo`}
-                aria-label="Type pour refaire le compte rendu"
+                aria-label={article ? "Action à lancer" : "Type pour refaire le compte rendu"}
                 className="h-9 rounded-full py-0"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {props.types.map((t) => (
+                {choices.map((t) => (
                   <SelectItem key={t.id} value={t.id}>
                     {t.label}
                   </SelectItem>
@@ -558,10 +735,22 @@ export function JobDetail(props: {
               variant="secondary"
               disabled={busy}
               onClick={() =>
-                act(() => api.redo(job.id, redoType), "Rédaction relancée, sans retranscrire")
+                act(
+                  async () => {
+                    await api.redo(job.id, redoType);
+                    if (article) setTab(`out:${redoType}`);
+                  },
+                  article
+                    ? "Action lancée, sans relire la page"
+                    : "Rédaction relancée, sans retranscrire",
+                )
               }
             >
-              Refaire le compte rendu
+              {article
+                ? job.outputs.includes(redoType)
+                  ? "Refaire cette action"
+                  : "Lancer cette action"
+                : "Refaire le compte rendu"}
             </Button>
           </span>
         )}
@@ -616,6 +805,46 @@ export function JobDetail(props: {
             </TabsTrigger>
           ))}
         </TabsList>
+        {outputTabs.map((id) => (
+          <TabsContent key={id} value={`out:${id}`} className="pb-16">
+            {!job.outputs.includes(id) ? (
+              <p className="max-w-[60ch] text-text">
+                {active && job.type === id
+                  ? "Le résultat s'affichera ici à la fin de la rédaction. Les étapes ci-dessus avancent pendant ce temps."
+                  : "Pas encore de résultat pour cette action. Reprenez le traitement ou lancez l'action."}
+              </p>
+            ) : shownAction === id && report?.state === "ok" ? (
+              <ReportView text={report.text} article onAnchor={openAnchor} />
+            ) : report?.state === "error" ? (
+              <p role="alert" className="text-destructive">
+                Résultat illisible : {report.message}
+              </p>
+            ) : (
+              <div aria-busy="true" className="max-w-[72ch] space-y-3">
+                <Skeleton className="h-7 w-2/3" />
+                <Skeleton className="h-4" />
+                <Skeleton className="h-4 w-5/6" />
+              </div>
+            )}
+          </TabsContent>
+        ))}
+        {article && (
+          <TabsContent value="original" className="pb-16">
+            {!articleReady ? (
+              <p className="text-text">L'article n'est pas encore extrait de la page.</p>
+            ) : original?.state === "ok" ? (
+              <OriginalView text={original.text} target={target} />
+            ) : original?.state === "error" ? (
+              <p role="alert" className="text-destructive">
+                Article illisible : {original.message}
+              </p>
+            ) : (
+              <p aria-busy="true" className="text-muted-foreground">
+                Chargement de l'article
+              </p>
+            )}
+          </TabsContent>
+        )}
         <TabsContent value="report" className="pb-16">
           {!done("report") ? (
             <p className="max-w-[60ch] text-text">
@@ -624,7 +853,7 @@ export function JobDetail(props: {
                 : "Pas de compte rendu pour ce traitement. Reprenez-le ou refaites la rédaction."}
             </p>
           ) : report?.state === "ok" ? (
-            <ReportView text={report.text} onStamp={openStamp} />
+            <ReportView text={report.text} article={false} onAnchor={openAnchor} />
           ) : report?.state === "error" ? (
             <p role="alert" className="text-destructive">
               Compte rendu illisible : {report.message}

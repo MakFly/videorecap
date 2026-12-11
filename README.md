@@ -1,15 +1,19 @@
+<p align="center"><img src="docs/assets/logo.png" alt="videorecap logo" width="128"></p>
+
 # videorecap
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![CI: none yet](https://img.shields.io/badge/CI-none%20yet-lightgrey.svg)
 ![Bun 1.4](https://img.shields.io/badge/bun-1.4-black.svg)
+![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)
 
 > [!NOTE]
-> Status: first version (0.1.0). Checked locally with `make check` (34 backend tests), a full report of a 54-minute
-> talk with the Anthropic API, and the web UI in a browser (desktop and 390 px), including stopping a running
-> transcription. No CI runs on this repo.
+> Status: first version (0.1.0). Checked locally with `make check` (49 API tests), a full report of a 54-minute
+> talk and a full translation of a 64,000-character article with the Anthropic API, and the web UI in a browser
+> (desktop and 375 px). No CI runs on this repo.
 
-videorecap turns a recorded talk, lecture, meeting or tutorial into a written report. You drop a video file or
+videorecap turns a recorded talk, lecture, meeting or tutorial into a written report, and translates, simplifies
+or explains an article. You drop a video file or
 paste a URL in a local web page. The app transcribes it on your machine with
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (on your NVIDIA GPU when there is one, on the CPU
 otherwise). It can also read the slides and code shown on screen. Then Claude, or a model served on your own
@@ -24,6 +28,7 @@ real line of the transcript.
 - [Quick start](#quick-start)
 - [Command line](#command-line)
 - [Report types](#report-types)
+- [Articles](#articles)
 - [Engines](#engines)
 - [Where files go](#where-files-go)
 - [Update](#update)
@@ -49,8 +54,8 @@ resumes at the first unfinished step: the transcription is never redone to rewri
 
 | Tool | Why | Check |
 |---|---|---|
-| [Bun](https://bun.sh) 1.4 or later | server, UI, CLI | `bun --version` |
-| [uv](https://docs.astral.sh/uv/) | Python environment for faster-whisper | `uv --version` |
+| [Bun](https://bun.sh) 1.4 or later | UI server | `bun --version` |
+| [uv](https://docs.astral.sh/uv/) | Python 3.13 environment for the API, the CLI and faster-whisper | `uv --version` |
 | ffmpeg | audio decoding, frame extraction | `ffmpeg -version` |
 | yt-dlp | URL downloads (not needed for files) | `yt-dlp --version` |
 | NVIDIA driver (optional) | GPU transcription | `nvidia-smi` |
@@ -61,29 +66,30 @@ resumes at the first unfinished step: the transcription is never redone to rewri
 ```sh
 git clone <this repo> videorecap
 cd videorecap
-make install      # bun install + scripts/install-whisper.sh
+make install      # bun install + uv sync of apps/api
 make doctor       # says what is found and what is missing
 ```
 
-`scripts/install-whisper.sh` creates `.venv/` with faster-whisper. When `nvidia-smi` works it also installs
+`uv sync` creates `apps/api/.venv/` with the API and faster-whisper. When `nvidia-smi` works it also installs
 cuBLAS 12 and cuDNN 9, which faster-whisper needs on the GPU and does not bring itself. Whisper models download on
 first use into `~/.cache/huggingface`.
 
 ## Quick start
 
 ```sh
-echo 'ANTHROPIC_API_KEY=...' > .env   # read by Bun at start, ignored by git; or: ant auth login
+echo 'ANTHROPIC_API_KEY=...' > .env   # loaded by uv into the API, ignored by git; or: ant auth login
 make dev                              # http://127.0.0.1:4317, logs in this terminal, Ctrl-C stops
 ```
 
 | Target | What it does |
 |---|---|
-| `make install` | `bun install` and the Python transcription environment |
-| `make dev` | runs the app in the foreground, reloads on save, prints colored logs (pino) |
-| `make stop` | stops the app this repo started on the port, from any terminal |
+| `make install` | `bun install` and the Python environment of the API |
+| `make dev` | runs the API and the UI in the foreground, reloads on save, prints colored logs |
+| `make api`, `make web` | runs one of the two alone |
+| `make stop` | stops what this repo started on both ports, from any terminal |
 | `make restart` | `make stop`, then `make dev` |
 
-`PORT=4400 make dev` changes the port (pass the same `PORT` to `make stop`). `LOG_LEVEL=debug make dev` also logs
+`PORT=4400 make dev` changes the UI port and `API_PORT=4400` the API port (pass the same values to `make stop`). `LOG_LEVEL=debug make dev` also logs
 the UI's polling requests and skipped steps. Logs give each job's steps, durations, engine calls (sizes and
 duration, never content) and failures; they never contain the API key.
 
@@ -100,14 +106,15 @@ machine has and lets you switch engine and models.
 ## Command line
 
 ```sh
-bun src/cli.ts talk.mp4 --type cours                  # writes ./talk.md
-bun src/cli.ts "https://www.youtube.com/watch?v=..." --type tutoriel --images --out notes.md
-bun src/cli.ts talk.mp4 --hint "Kévin, Bun, faster-whisper"   # proper nouns for Whisper
-bun src/cli.ts talk.txt                                # an existing transcript: report only
-bun src/cli.ts doctor
+alias videorecap="uv run --project $PWD/apps/api --env-file $PWD/.env videorecap"
+videorecap talk.mp4 --type cours                  # writes ./talk.md
+videorecap "https://www.youtube.com/watch?v=..." --type tutoriel --images --out notes.md
+videorecap talk.mp4 --hint "Kévin, Bun, faster-whisper"   # proper nouns for Whisper
+videorecap talk.txt                                # an existing transcript: report only
+videorecap doctor
 ```
 
-Progress goes to stderr, the report path is the last line of stdout. Exit codes: 0 done, 1 a step failed, 2 bad
+Without a `.env` (an `ant auth login` profile), leave out `--env-file`. Progress goes to stderr, the report path is the last line of stdout. Exit codes: 0 done, 1 a step failed, 2 bad
 usage. The job stays in the queue, so the web UI can resume it.
 
 ## Report types
@@ -128,6 +135,25 @@ Each type is a Markdown file in [`prompts/types/`](prompts/types/); its first li
 the UI. Add your own in `<data>/types/<id>.md` (same format; same id overrides a built-in one). Reports are written
 in French by default; change **Language** in Settings.
 
+## Articles
+
+**Nouveau > Article** takes an article URL (one per line), pasted text, or `.md`/`.txt` files, an action and the
+language of the result (French by default).
+
+| Action | What you get |
+|---|---|
+| Traduire | the whole article, block by block, in the chosen language; code blocks stay as they are |
+| Dégrossir | a short, plain version (about a quarter of the length) with its key points |
+| Mieux expliquer | a teaching version: prerequisites, step by step, glossary, points to remember, limits |
+
+The app downloads the page (20 MB at most), keeps its main text with
+[trafilatura](https://github.com/adbar/trafilatura) in `article.md`, then runs the action. Dégrossir and Mieux
+expliquer cite the original's blocks, shown as `#n` (`[§n]` in the .md); a click opens the **Original** tab on that block. On a finished
+article, pick another action and **Lancer cette action**: the page is not downloaded again and earlier results
+stay. A long translation runs in chunks of about 20,000 characters, each kept on disk, so a stopped job resumes
+where it was. A paywalled or JavaScript-only page gives no text: paste the text instead. Actions are files in
+[`prompts/actions/`](prompts/actions/).
+
 ## Engines
 
 | Engine | Setting | What leaves the machine | Notes |
@@ -144,7 +170,7 @@ server (`OLLAMA_CONTEXT_LENGTH=64000 ollama serve`) and enter the same value in 
 
 | Path | Content |
 |---|---|
-| `<data>/jobs/<id>/` | `job.json`, `source.*`, `transcript.txt`, `frames/`, `frames.json`, `notes/`, `report.md` |
+| `<data>/jobs/<id>/` | video: `job.json`, `source.*`, `transcript.txt`, `frames/`, `frames.json`, `notes/`, `report.md`; article: `job.json`, `source.html`, `article.md`, `outputs/<action>.md` |
 | `<data>/settings.json` | engine and model settings (no key) |
 | `<data>/types/` | your own report types |
 
@@ -162,7 +188,7 @@ make install
 
 ```sh
 rm -rf ~/.local/share/videorecap   # jobs, settings and your types
-rm -rf videorecap                  # the clone, with .venv/ and node_modules/
+rm -rf videorecap                  # the clone, with apps/api/.venv/ and node_modules/
 ```
 
 Whisper models stay in `~/.cache/huggingface/hub/models--Systran--faster-whisper-*`; delete them if no other tool
@@ -173,14 +199,24 @@ uses them.
 - One job at a time: a batch of ten long videos runs one after the other.
 - No speaker separation: faster-whisper does not provide it.
 - Screen reading needs an engine that accepts images; with a local server, set a vision model.
-- The server listens on 127.0.0.1 only and rejects requests from other origins. There are no accounts.
+- The UI server and the API listen on 127.0.0.1 only and reject requests from other origins. There are no accounts.
 - Markdown export only (no Word or PDF).
 
 ## Development
 
 ```sh
-make check       # typecheck, Biome, bun test
+make check       # tsc and pyright, Biome and ruff, pytest
 ```
+
+| Path | What |
+|---|---|
+| `apps/api/` | Python API (FastAPI): routes, job queue, pipeline, engines, CLI, Whisper worker, tests |
+| `apps/web/` | React UI and `server.ts`, the Bun server that serves it and forwards `/api/*` to the API |
+| `prompts/` | report prompts and types, read by the API |
+| `docs/prd/` | specs and task lists |
+
+The browser only talks to the UI server (port 4317); the API (port 4318) also checks the Host and Origin headers
+itself. JSON keys stay camelCase on both sides; the UI's copies of the API types are in `apps/web/src/api.ts`.
 
 Specs and task lists live in [`docs/prd/`](docs/prd/). Agent rules: [`AGENTS.md`](AGENTS.md).
 

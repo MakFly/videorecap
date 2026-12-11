@@ -85,8 +85,10 @@ export function App() {
   const [path, go] = usePath();
   const { jobs, error, refresh } = useJobs();
   const [types, setTypes] = useState<ReportTypeView[]>([]);
+  const [actions, setActions] = useState<ReportTypeView[]>([]);
   useEffect(() => {
     api.types().then(setTypes, () => setTypes([]));
+    api.actions().then(setActions, () => setActions([]));
   }, []);
 
   const jobId = /^\/jobs\/([\w-]+)$/.exec(path)?.[1] ?? null;
@@ -113,11 +115,21 @@ export function App() {
       </p>
     );
   else if (job)
-    main = <JobDetail key={job.id} job={job} types={types} onChange={refresh} go={go} />;
+    main = (
+      <JobDetail
+        key={job.id}
+        job={job}
+        types={types}
+        actions={actions}
+        onChange={refresh}
+        go={go}
+      />
+    );
   else
     main = (
       <NewJob
         types={types}
+        actions={actions}
         onCreated={(ids) => {
           refresh();
           if (ids[0]) go(`/jobs/${ids[0]}`);
