@@ -1,0 +1,302 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+
+/* Values measured on affectui.com (dark theme, Run Detail screen), 11/12/2026. */
+:root {
+  --background: #121213;
+  --sidebar: #161618;
+  --card: #1b1b1e;
+  --raise: #232327;
+  --foreground: rgb(255 255 255 / 0.9);
+  --text: rgb(255 255 255 / 0.62);
+  --muted-foreground: rgb(255 255 255 / 0.45);
+  --faint: rgb(255 255 255 / 0.28);
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.1);
+  --wash: rgb(255 255 255 / 0.04);
+  --fill: rgb(255 255 255 / 0.08);
+  --primary: rgb(255 255 255 / 0.92);
+  --primary-foreground: #161618;
+  --ring: rgb(77 141 255 / 0.8);
+  --info: #4fb0fe;
+  --info-soft: rgb(0 119 255 / 0.23);
+  --success: #5fc88a;
+  --success-soft: rgb(0 240 74 / 0.12);
+  --warning: #ffb35c;
+  --warning-soft: rgb(251 106 0 / 0.15);
+  --destructive: #ff8a7a;
+  --destructive-soft: rgb(255 53 35 / 0.17);
+  --shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --shadow-pop: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 12px 28px -10px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--raise);
+  --color-popover-foreground: var(--foreground);
+  --color-raise: var(--raise);
+  --color-text: var(--text);
+  --color-muted: var(--wash);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-fill: var(--fill);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--fill);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--fill);
+  --color-accent-foreground: var(--foreground);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-soft: var(--destructive-soft);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "DejaVu Sans Mono", monospace;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-fill) transparent;
+  }
+  html {
+    color-scheme: dark;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 13px on body, not html: Tailwind sizes are in rem, a 13px root shrank every button. */
+  body {
+    font-size: 13px;
+    line-height: 1.43;
+  }
+  ::selection {
+    background: var(--color-info-soft);
+    color: var(--color-foreground);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat utility classes */
+      transition: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat utility classes */
+      animation: none !important;
+    }
+  }
+}
+
+/* A step that runs without a percentage (download, writing): a band slides along its bar. */
+@keyframes step-indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.step-indeterminate {
+  animation: step-indeterminate 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Reading view for the Markdown report. */
+/* Full width of the job page, so the text lines up with the tiles and tabs above it. */
+.report {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--color-text);
+}
+.report :is(h1, h2, h3, strong, th) {
+  color: var(--color-foreground);
+}
+/* Both margins aligned on the page width; French hyphenation keeps the spacing even. Not on a
+   phone: short lines would open wide gaps between words. */
+@media (min-width: 768px) {
+  .report :is(p, li) {
+    text-align: justify;
+    hyphens: auto;
+  }
+}
+.report h1 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  margin: 0 0 0.75rem;
+}
+.report h2 {
+  font-size: 1.1875rem;
+  font-weight: 650;
+  margin: 2.25rem 0 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+.report h3 {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  margin: 1.5rem 0 0.4rem;
+}
+.report p,
+.report ul,
+.report ol,
+.report table,
+.report pre {
+  margin: 0 0 0.9rem;
+}
+.report ul,
+.report ol {
+  padding-left: 1.25rem;
+}
+.report ul {
+  list-style: disc;
+}
+.report ol {
+  list-style: decimal;
+}
+.report li + li {
+  margin-top: 0.3rem;
+}
+.report code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: var(--color-card);
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+.report pre {
+  overflow-x: auto;
+  background: var(--color-card);
+  padding: 0.75rem 1rem;
+  border-radius: 4px;
+}
+.report pre code {
+  background: none;
+  padding: 0;
+}
+/* Full width like the text; a too wide table scrolls inside its wrapper. */
+.report .table-wrap {
+  overflow-x: auto;
+  margin: 0 0 0.9rem;
+}
+.report table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.report th,
+.report td {
+  border: 1px solid var(--color-border);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.report th {
+  background: var(--color-card);
+  font-weight: 600;
+}
+.report a {
+  color: var(--color-info);
+}
+/* Timestamps as quiet chips: they link to the transcript without breaking the sentence. */
+.report .stamp {
+  display: inline-block;
+  margin: 0 0.1em;
+  padding: 0 0.4em;
+  border-radius: 6px;
+  background: var(--color-fill);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  vertical-align: 0.1em;
+  color: var(--color-muted-foreground);
+  white-space: nowrap;
+  transition:
+    background-color 140ms,
+    color 140ms;
+}
+.report .stamp:hover {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+}
+.diagram svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+/*
+ * PDF export (browser print): the page keeps only the report (other blocks carry print:hidden)
+ * and switches the theme variables to dark ink on white paper. The diagram keeps its own colors:
+ * SVG fills print even when the browser drops background colors.
+ */
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+  :root {
+    --background: #fff;
+    --foreground: #111;
+    --text: #2b2b2b;
+    --muted-foreground: #666;
+    --faint: #999;
+    --border: #d9d9d9;
+    --card: #f4f4f5;
+    --fill: #ececec;
+    --info: #1a5fb4;
+  }
+  html {
+    color-scheme: light;
+  }
+  .report {
+    font-size: 11pt;
+    line-height: 1.55;
+  }
+  .report h2,
+  .report h3 {
+    break-after: avoid;
+  }
+  .report :is(li, tr, .diagram, pre) {
+    break-inside: avoid;
+  }
+  .report .stamp {
+    padding: 0;
+    background: none;
+    color: var(--color-muted-foreground);
+  }
+  .report a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .diagram {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
