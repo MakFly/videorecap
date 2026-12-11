@@ -94,14 +94,15 @@ the UI's polling requests and skipped steps. Logs give each job's steps, duratio
 duration, never content) and failures; they never contain the API key.
 
 Open <http://127.0.0.1:4317>, drop one or more videos or paste URLs (one per line), pick a report type and start.
-A dropped `.txt` transcript (`[mm:ss] text` lines) skips the transcription. **Noms propres attendus** gives Whisper
+A dropped `.txt` transcript (`[mm:ss] text` lines) skips the transcription. **Expected proper names** gives Whisper
 the names it should spell right.
-The queue on the left shows each job's step and progress. **Arrêter** on a running or waiting job kills its
-download, transcription or engine call; **Reprendre** restarts it at the first unfinished step. Open a finished job to read the report, follow its
-timestamps into the transcript, and download the `.md` or the `.txt` transcript. **Exporter en PDF** opens the
+The queue on the left shows each job's step and progress. **Stop** on a running or waiting job kills its
+download, transcription or engine call; **Resume** restarts it at the first unfinished step. Open a finished job to read the report, follow its
+timestamps into the transcript, and download the `.md` or the `.txt` transcript. **Export as PDF** opens the
 browser's print window with a print layout (the report alone, dark text on white, diagram and tables included):
 pick "Save as PDF"; the file is named after the video title. **Settings** shows what the
-machine has and lets you switch engine and models.
+machine has and lets you switch engine and models. The UI is in English; the **Language** switch at the bottom of
+the sidebar turns it to French and the browser keeps the choice.
 
 ## Command line
 
@@ -132,13 +133,13 @@ a dated story), drawn in the app. If the engine writes a diagram Mermaid cannot 
 instead.
 
 Each type is a Markdown file in [`prompts/types/`](prompts/types/), written in English; its first line `# Label`
-names it (the UI shows French names for the built-in ones). Add your own in `<data>/types/<id>.md` (same format; same
+names it (in French, the UI shows French names for the built-in ones). Add your own in `<data>/types/<id>.md` (same format; same
 id overrides a built-in one). Reports are written in the user's language by default: French for a French browser (or
-system locale, from the command line), English otherwise. Set another one in **Settings > Langue de sortie**.
+system locale, from the command line), English otherwise. Set another one in **Settings > Output language**.
 
 ## Articles
 
-**Nouveau > Article** takes an article URL (one per line), pasted text, or `.md`/`.txt` files, an action and the
+**New report > Article** takes an article URL (one per line), pasted text, or `.md`/`.txt` files, an action and the
 language of the result (empty: the user's language, as for videos).
 
 | Action | What you get |

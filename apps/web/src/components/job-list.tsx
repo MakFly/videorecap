@@ -1,13 +1,14 @@
-import { type JobView, STATUS_LABELS, STEP_LABELS } from "../api.ts";
+import type { JobView } from "../api.ts";
 import { Link, type Navigate } from "../app.tsx";
+import { t } from "../i18n.ts";
 import { Skeleton } from "./ui/skeleton.tsx";
 
 function statusLine(job: JobView): string {
   if (job.status === "running" && job.step) {
-    const pct = job.progress !== null ? ` ${Math.round(job.progress * 100)} %` : "";
-    return `${STEP_LABELS[job.step]}${pct}`;
+    const pct = job.progress !== null ? ` ${t.percent(Math.round(job.progress * 100))}` : "";
+    return `${t.steps[job.step]}${pct}`;
   }
-  return STATUS_LABELS[job.status] ?? job.status;
+  return t.statuses[job.status] ?? job.status;
 }
 
 /** Status dot: color carries the state, the line under the title says it in words. */
@@ -32,10 +33,10 @@ export function JobList(props: {
     <section aria-labelledby="queue-title" className="mt-4 flex min-h-0 flex-1 flex-col">
       <div className="flex h-6 items-center justify-between px-1.5">
         <h2 id="queue-title" className="text-[12.5px] font-normal text-faint">
-          File et historique
+          {t.queueTitle}
         </h2>
         {waiting > 0 && (
-          <span className="text-[12px] text-muted-foreground">{waiting} en attente</span>
+          <span className="text-[12px] text-muted-foreground">{t.waitingCount(waiting)}</span>
         )}
       </div>
       {error && (
@@ -47,7 +48,7 @@ export function JobList(props: {
         </p>
       )}
       {jobs === null && !error && (
-        <ul aria-busy="true" aria-label="Chargement de la file" className="mt-1 space-y-1 px-1.5">
+        <ul aria-busy="true" aria-label={t.loadingQueue} className="mt-1 space-y-1 px-1.5">
           {[0, 1, 2].map((i) => (
             <li key={i}>
               <Skeleton className="h-9" />
@@ -56,9 +57,7 @@ export function JobList(props: {
         </ul>
       )}
       {jobs?.length === 0 && (
-        <p className="px-1.5 pt-1 text-[12px] text-muted-foreground">
-          Aucun traitement. Le premier apparaîtra ici dès son lancement.
-        </p>
+        <p className="px-1.5 pt-1 text-[12px] text-muted-foreground">{t.noJobs}</p>
       )}
       {jobs && jobs.length > 0 && (
         <ul className="-mx-0.5 mt-0.5 max-h-52 min-h-0 flex-1 space-y-px overflow-y-auto px-0.5 pb-2 md:max-h-none">
@@ -81,8 +80,9 @@ export function JobList(props: {
                   <span
                     className={`block truncate text-[12px] leading-4 ${job.status === "failed" ? "text-destructive" : "text-muted-foreground"}`}
                   >
-                    {statusLine(job)}
-                    {job.status === "failed" && job.error ? ` : ${job.error}` : ""}
+                    {job.status === "failed" && job.error
+                      ? t.itemError(statusLine(job), job.error)
+                      : statusLine(job)}
                   </span>
                 </span>
               </Link>

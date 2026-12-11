@@ -15,6 +15,7 @@ import remarkGfm from "remark-gfm";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
 import { loadMermaid } from "../components/mermaid-diagram.tsx";
+import { t } from "../i18n.ts";
 
 // react-pdf hyphenates with English rules, which cuts French words in the wrong places.
 Font.registerHyphenationCallback((word) => [word]);
@@ -295,7 +296,7 @@ async function diagramPng(code: string): Promise<Png> {
   const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
   const root = doc.documentElement;
   const [, , w = 0, h = 0] = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
-  if (!w || !h) throw new Error("schéma sans dimensions");
+  if (!w || !h) throw new Error(t.diagramNoSize);
   root.setAttribute("width", String(w));
   root.setAttribute("height", String(h));
   root.removeAttribute("style");
@@ -307,7 +308,7 @@ async function diagramPng(code: string): Promise<Png> {
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("canvas indisponible");
+  if (!ctx) throw new Error(t.canvasUnavailable);
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);

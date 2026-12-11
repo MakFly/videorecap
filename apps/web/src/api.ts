@@ -1,4 +1,6 @@
 /** Shapes of the Python API's JSON (apps/api/src/videorecap). Keep both sides in step. */
+import { locale, t } from "./i18n.ts";
+
 export interface Settings {
   engine: "anthropic" | "local" | "claude-code";
   anthropicModel: string;
@@ -40,7 +42,7 @@ export interface JobView {
   error: string | null;
   device: string | null;
   language: string | null;
-  /** Language an article action writes in; absent on videos. */
+  /** Language the job writes in, set at creation; absent on older jobs. */
   targetLanguage?: string;
   steps: { name: StepName; state: "pending" | "running" | "done" | "failed" }[];
   /** Actions whose result exists, for an article; empty for a video. */
@@ -59,11 +61,19 @@ export interface Reading {
   text: string;
 }
 
+/** The user's language, sent with each new job: the API writes in it unless the settings or
+ * the job name another one. */
+const userLanguage = () => navigator.language;
+
+/** Labels of the built-in types and actions in the UI language (prompt files are in English). */
+const localized = (list: ReportTypeView[]) =>
+  list.map((r) => ({ ...r, label: t.builtinLabels[r.id] ?? r.label }));
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init);
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `erreur ${res.status}`);
+    throw new Error(body?.error ?? t.httpError(res.status));
   }
   const type = res.headers.get("content-type") ?? "";
   return (type.includes("json") ? res.json() : res.text()) as Promise<T>;
@@ -71,8 +81,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   jobs: (signal?: AbortSignal) => call<JobView[]>("/api/jobs", { signal }),
-  types: () => call<ReportTypeView[]>("/api/types"),
-  actions: () => call<ReportTypeView[]>("/api/actions"),
+  types: () => call<ReportTypeView[]>("/api/types").then(localized),
+  actions: () => call<ReportTypeView[]>("/api/actions").then(localized),
   /** report, transcript, article, or outputs/<action>. */
   text: (id: string, kind: string) => call<string>(`/api/jobs/${id}/${kind}`),
   frames: (id: string) => call<Reading[]>(`/api/jobs/${id}/frames`),
@@ -80,28 +90,46 @@ export const api = {
     call<{ id: string }>("/api/jobs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ url, type, images, hint }),
+      body: JSON.stringify({ url, type, images, hint, userLanguage: userLanguage() }),
     }),
   createFile: (file: File, type: string, images: boolean, hint: string) =>
     call<{ id: string }>(
-      `/api/jobs?${new URLSearchParams({ filename: file.name, type, images: images ? "1" : "0", hint })}`,
+      `/api/jobs?${new URLSearchParams({ filename: file.name, type, images: images ? "1" : "0", hint, userLanguage: userLanguage() })}`,
       { method: "POST", body: file },
     ),
   createArticleUrl: (url: string, action: string, targetLanguage: string) =>
     call<{ id: string }>("/api/jobs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "article", url, action, targetLanguage }),
+      body: JSON.stringify({
+        kind: "article",
+        url,
+        action,
+        targetLanguage,
+        userLanguage: userLanguage(),
+      }),
     }),
   createArticleText: (text: string, action: string, targetLanguage: string) =>
     call<{ id: string }>("/api/jobs", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ kind: "article", text, action, targetLanguage }),
+      body: JSON.stringify({
+        kind: "article",
+        text,
+        action,
+        targetLanguage,
+        userLanguage: userLanguage(),
+      }),
     }),
   createArticleFile: (file: File, action: string, targetLanguage: string) =>
     call<{ id: string }>(
-      `/api/jobs?${new URLSearchParams({ filename: file.name, kind: "article", action, targetLanguage })}`,
+      `/api/jobs?${new URLSearchParams({
+        filename: file.name,
+        kind: "article",
+        action,
+        targetLanguage,
+        userLanguage: userLanguage(),
+      })}`,
       { method: "POST", body: file },
     ),
   resume: (id: string) => call<{ id: string }>(`/api/jobs/${id}/resume`, { method: "POST" }),
@@ -123,30 +151,16 @@ export const api = {
   doctor: () => call<{ checks: Check[]; localModels: string[] }>("/api/doctor"),
 };
 
-export const STEP_LABELS: Record<string, string> = {
-  source: "Source",
-  transcript: "Transcription",
-  frames: "Images",
-  vision: "Lecture écran",
-  text: "Extraction",
-  report: "Rédaction",
-};
-
-export const STATUS_LABELS: Record<string, string> = {
-  queued: "En attente",
-  running: "En cours",
-  done: "Prêt",
-  failed: "Échec",
-  interrupted: "Interrompu",
-  stopped: "Arrêté",
-};
-
 export function formatBytes(n: number): string {
-  if (n < 1024 ** 2) return `${Math.max(1, Math.round(n / 1024))} Ko`;
-  if (n < 1024 ** 3) return `${Math.round(n / 1024 ** 2)} Mo`;
-  return `${(n / 1024 ** 3).toFixed(1).replace(".", ",")} Go`;
+  if (n < 1024 ** 2) return `${Math.max(1, Math.round(n / 1024))} ${t.bytes.kb}`;
+  if (n < 1024 ** 3) return `${Math.round(n / 1024 ** 2)} ${t.bytes.mb}`;
+  const gb = (n / 1024 ** 3).toLocaleString(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${gb} ${t.bytes.gb}`;
 }
 
 export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+  return new Date(iso).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
 }

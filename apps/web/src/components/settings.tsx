@@ -1,6 +1,7 @@
 import { AlertTriangle, Check as CheckIcon } from "lucide-react";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useId, useState } from "react";
 import { api, type Check, type Settings } from "../api.ts";
+import { t } from "../i18n.ts";
 import { Button } from "./ui/button.tsx";
 
 const input =
@@ -35,7 +36,7 @@ export function SettingsPage() {
       .doctor()
       .then(setDoctor, (e: Error) =>
         setDoctor({
-          checks: [{ id: "x", label: "Diagnostic", ok: false, detail: e.message }],
+          checks: [{ id: "x", label: t.doctor, ok: false, detail: e.message }],
           localModels: [],
         }),
       )
@@ -57,13 +58,10 @@ export function SettingsPage() {
     setNotice(null);
     try {
       setSettings(await api.saveSettings(settings));
-      setNotice({
-        tone: "ok",
-        text: "Réglages enregistrés. Ils servent aux prochains traitements.",
-      });
+      setNotice({ tone: "ok", text: t.settingsSaved });
       runDoctor();
     } catch (err) {
-      setNotice({ tone: "bad", text: `Enregistrement refusé : ${(err as Error).message}` });
+      setNotice({ tone: "bad", text: t.saveRefused((err as Error).message) });
     } finally {
       setSaving(false);
     }
@@ -73,20 +71,20 @@ export function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-[760px] space-y-10 px-5 py-8 md:px-8 md:py-12">
-      <h1 className="text-[17px] font-medium">Réglages</h1>
+      <h1 className="text-[17px] font-medium">{t.settings}</h1>
 
       <section aria-labelledby={`${ids}-doctor`} className="space-y-3">
         <div className="flex items-center justify-between gap-4">
           <h2 id={`${ids}-doctor`} className="text-[15px] font-medium">
-            Cette machine
+            {t.thisMachine}
           </h2>
           <Button type="button" variant="outline" size="sm" onClick={runDoctor} disabled={checking}>
-            {checking ? "Vérification" : "Vérifier à nouveau"}
+            {checking ? t.checking : t.checkAgain}
           </Button>
         </div>
         {!doctor ? (
           <p aria-busy="true" className="text-muted-foreground">
-            Vérification de ffmpeg, yt-dlp, du GPU et du moteur
+            {t.checkingMachine}
           </p>
         ) : (
           <ul className="divide-y rounded-lg bg-card shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.09)]">
@@ -113,37 +111,25 @@ export function SettingsPage() {
 
       <section aria-labelledby={`${ids}-form`} className="space-y-4">
         <h2 id={`${ids}-form`} className="text-[15px] font-medium">
-          Moteur et transcription
+          {t.engineAndTranscript}
         </h2>
         {loadError && (
           <p role="alert" className="text-destructive">
-            Réglages illisibles : {loadError}
+            {t.settingsUnreadable(loadError)}
           </p>
         )}
         {settings && (
           <form onSubmit={save} className="space-y-4">
             <fieldset className="grid gap-1 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-4">
               <legend className="float-left pt-0.5 font-medium sm:contents">
-                Moteur de rédaction
+                {t.writingEngine}
               </legend>
               <div className="space-y-2 sm:col-start-2">
                 {(
                   [
-                    [
-                      "anthropic",
-                      "API Anthropic",
-                      "Clé lue dans ANTHROPIC_API_KEY ou une connexion ant auth login, jamais saisie ici.",
-                    ],
-                    [
-                      "claude-code",
-                      "Claude Code",
-                      "Lance claude -p avec la connexion de Claude Code, sans outils ni réglages personnels.",
-                    ],
-                    [
-                      "local",
-                      "Serveur sur cette machine",
-                      "Ollama, LM Studio, llama.cpp ou vLLM, par leur API compatible OpenAI.",
-                    ],
+                    ["anthropic", t.engineAnthropic, t.engineAnthropicHint],
+                    ["claude-code", t.engineClaudeCode, t.engineClaudeCodeHint],
+                    ["local", t.engineLocal, t.engineLocalHint],
                   ] as const
                 ).map(([value, label, hint]) => (
                   <label key={value} className="flex items-start gap-2">
@@ -166,7 +152,7 @@ export function SettingsPage() {
 
             {settings.engine !== "local" ? (
               <>
-                <Field id={`${ids}-am`} label="Modèle Claude">
+                <Field id={`${ids}-am`} label={t.claudeModel}>
                   <input
                     id={`${ids}-am`}
                     className={input}
@@ -175,30 +161,22 @@ export function SettingsPage() {
                     spellCheck={false}
                   />
                 </Field>
-                <Field
-                  id={`${ids}-ef`}
-                  label="Effort"
-                  hint="Plus d'effort : rédaction plus soignée, plus lente et plus chère."
-                >
+                <Field id={`${ids}-ef`} label={t.effort} hint={t.effortHint}>
                   <select
                     id={`${ids}-ef`}
                     className={input}
                     value={settings.effort}
                     onChange={(e) => set("effort", e.target.value as Settings["effort"])}
                   >
-                    <option value="low">Faible</option>
-                    <option value="medium">Moyen</option>
-                    <option value="high">Élevé</option>
+                    <option value="low">{t.effortLow}</option>
+                    <option value="medium">{t.effortMedium}</option>
+                    <option value="high">{t.effortHigh}</option>
                   </select>
                 </Field>
               </>
             ) : (
               <>
-                <Field
-                  id={`${ids}-lu`}
-                  label="Adresse du serveur"
-                  hint="Avec /v1 à la fin. Ollama : http://127.0.0.1:11434/v1"
-                >
+                <Field id={`${ids}-lu`} label={t.serverUrl} hint={t.serverUrlHint}>
                   <input
                     id={`${ids}-lu`}
                     className={`${input} font-mono`}
@@ -214,12 +192,8 @@ export function SettingsPage() {
                 </datalist>
                 <Field
                   id={`${ids}-lm`}
-                  label="Modèle de texte"
-                  hint={
-                    models.length
-                      ? `${models.length} modèle(s) annoncé(s) par le serveur`
-                      : "Aucun modèle lu : vérifiez l'adresse puis « Vérifier à nouveau »."
-                  }
+                  label={t.textModel}
+                  hint={models.length ? t.modelsAnnounced(models.length) : t.noModels}
                 >
                   <input
                     id={`${ids}-lm`}
@@ -230,11 +204,7 @@ export function SettingsPage() {
                     spellCheck={false}
                   />
                 </Field>
-                <Field
-                  id={`${ids}-lv`}
-                  label="Modèle de vision"
-                  hint="Pour « Lire les images ». Vide : l'option est refusée."
-                >
+                <Field id={`${ids}-lv`} label={t.visionModel} hint={t.visionModelHint}>
                   <input
                     id={`${ids}-lv`}
                     list={`${ids}-models`}
@@ -244,11 +214,7 @@ export function SettingsPage() {
                     spellCheck={false}
                   />
                 </Field>
-                <Field
-                  id={`${ids}-lc`}
-                  label="Contexte (jetons)"
-                  hint="Taille réglée côté serveur (Ollama : OLLAMA_CONTEXT_LENGTH). Au-delà, la transcription est découpée."
-                >
+                <Field id={`${ids}-lc`} label={t.contextTokens} hint={t.contextTokensHint}>
                   <input
                     id={`${ids}-lc`}
                     type="number"
@@ -262,11 +228,7 @@ export function SettingsPage() {
               </>
             )}
 
-            <Field
-              id={`${ids}-wm`}
-              label="Modèle Whisper"
-              hint="Automatique : large-v3 sur GPU, small sur processeur."
-            >
+            <Field id={`${ids}-wm`} label={t.whisperModel} hint={t.whisperModelHint}>
               <select
                 id={`${ids}-wm`}
                 className={input}
@@ -275,12 +237,16 @@ export function SettingsPage() {
               >
                 {["auto", "large-v3", "medium", "small", "base"].map((m) => (
                   <option key={m} value={m}>
-                    {m === "auto" ? "Automatique" : m}
+                    {m === "auto" ? t.automatic : m}
                   </option>
                 ))}
               </select>
             </Field>
-            <Field id={`${ids}-lg`} label="Langue du compte rendu">
+            <Field
+              id={`${ids}-lg`}
+              label={t.settingsOutputLanguage}
+              hint={t.settingsOutputLanguageHint}
+            >
               <input
                 id={`${ids}-lg`}
                 className={input}
@@ -291,7 +257,7 @@ export function SettingsPage() {
 
             <div className="flex items-center gap-3 sm:pl-[calc(13rem+1rem)]">
               <Button type="submit" disabled={saving}>
-                {saving ? "Enregistrement" : "Enregistrer les réglages"}
+                {saving ? t.saving : t.saveSettings}
               </Button>
               <p
                 role="status"

@@ -1,6 +1,7 @@
 import { FileText, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { api, type ReportTypeView } from "../api.ts";
+import { t } from "../i18n.ts";
 import { Button } from "./ui/button.tsx";
 import { Input } from "./ui/input.tsx";
 import { Label } from "./ui/label.tsx";
@@ -20,7 +21,7 @@ export function NewArticle(props: {
   const [text, setText] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [action, setAction] = useState("traduire");
-  const [language, setLanguage] = useState("français");
+  const [language, setLanguage] = useState("");
   const [sending, setSending] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
 
@@ -35,7 +36,7 @@ export function NewArticle(props: {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (count === 0 || sending) return;
-    const target = language.trim() || "français";
+    const target = language.trim();
     const created: string[] = [];
     const failed: string[] = [];
     const send = async (name: string, fn: () => Promise<{ id: string }>) => {
@@ -43,11 +44,11 @@ export function NewArticle(props: {
       try {
         created.push((await fn()).id);
       } catch (err) {
-        failed.push(`${name} : ${(err as Error).message}`);
+        failed.push(t.itemError(name, (err as Error).message));
       }
     };
     for (const url of urlList) await send(url, () => api.createArticleUrl(url, action, target));
-    if (hasText) await send("Texte collé", () => api.createArticleText(text, action, target));
+    if (hasText) await send(t.pastedText, () => api.createArticleText(text, action, target));
     for (const file of files)
       await send(file.name, () => api.createArticleFile(file, action, target));
     setSending(null);
@@ -70,38 +71,35 @@ export function NewArticle(props: {
       {props.switcher}
       <header className="space-y-1">
         <h1 id={`${ids}-title`} className="text-[17px] font-medium">
-          Nouvel article
+          {t.newArticle}
         </h1>
-        <p className="text-text">
-          L'app lit l'article, garde son texte principal, puis le moteur choisi dans les réglages le
-          traduit, le simplifie ou l'explique. L'original reste consultable à côté.
-        </p>
+        <p className="text-text">{t.newArticleIntro}</p>
       </header>
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${ids}-urls`}>URL d'articles</Label>
+        <Label htmlFor={`${ids}-urls`}>{t.articleUrls}</Label>
         <Textarea
           id={`${ids}-urls`}
           name="urls"
           rows={3}
           value={urls}
           onChange={(e) => setUrls(e.target.value)}
-          placeholder="https://exemple.com/un-article"
+          placeholder={t.articleUrlPlaceholder}
           spellCheck={false}
           className="min-h-20 font-mono text-[12px]"
         />
-        <p className={hintText}>Une URL par ligne. Page payante ou vide : collez le texte.</p>
+        <p className={hintText}>{t.articleUrlsHint}</p>
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${ids}-text`}>Ou le texte de l'article</Label>
+        <Label htmlFor={`${ids}-text`}>{t.articleText}</Label>
         <Textarea
           id={`${ids}-text`}
           name="text"
           rows={5}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="Collez ici le texte (Markdown accepté)."
+          placeholder={t.articleTextPlaceholder}
           className="min-h-28 text-[13px]"
         />
       </div>
@@ -115,8 +113,8 @@ export function NewArticle(props: {
             <FileText aria-hidden="true" className="size-4" />
           </span>
           <span>
-            <span className="block font-medium">Ou des fichiers .md et .txt</span>
-            <span className={`block ${hintText}`}>Cliquer pour choisir, plusieurs à la fois.</span>
+            <span className="block font-medium">{t.articleFiles}</span>
+            <span className={`block ${hintText}`}>{t.pickSeveral}</span>
           </span>
           <input
             id={`${ids}-files`}
@@ -135,7 +133,7 @@ export function NewArticle(props: {
           />
         </label>
         {files.length > 0 && (
-          <ul className="space-y-px" aria-label="Fichiers choisis">
+          <ul className="space-y-px" aria-label={t.chosenFiles}>
             {files.map((f) => (
               <li
                 key={fileKey(f)}
@@ -148,7 +146,7 @@ export function NewArticle(props: {
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Retirer ${f.name}`}
+                  aria-label={t.removeFile(f.name)}
                   onClick={() => setFiles((prev) => prev.filter((g) => fileKey(g) !== fileKey(f)))}
                 >
                   <X aria-hidden="true" />
@@ -161,7 +159,7 @@ export function NewArticle(props: {
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={`${ids}-action`}>Action</Label>
+          <Label htmlFor={`${ids}-action`}>{t.action}</Label>
           <Select value={action} onValueChange={setAction}>
             <SelectTrigger id={`${ids}-action`} className="h-9 w-full">
               <SelectValue />
@@ -174,39 +172,30 @@ export function NewArticle(props: {
               ))}
             </SelectContent>
           </Select>
-          <p className={hintText}>
-            Dégrossir : version courte et simple. Mieux expliquer : notions, glossaire, exemples.
-          </p>
+          <p className={hintText}>{t.actionHint}</p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${ids}-language`}>Langue du résultat</Label>
+          <Label htmlFor={`${ids}-language`}>{t.outputLanguage}</Label>
           <Input
             id={`${ids}-language`}
             name="language"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
             maxLength={40}
+            placeholder={t.automatic}
             autoComplete="off"
             className="h-9"
           />
-          <p className={hintText}>Vide : français.</p>
+          <p className={hintText}>{t.outputLanguageHint}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-3 border-t pt-5">
         <Button type="submit" disabled={count === 0 || sending !== null || !props.actions.length}>
-          {sending
-            ? "Envoi en cours"
-            : count > 1
-              ? `${actionLabel} : ${count} articles`
-              : actionLabel}
+          {sending ? t.sending : count > 1 ? t.actionOnArticles(actionLabel, count) : actionLabel}
         </Button>
         <p role="status" className={`min-w-0 truncate ${hintText}`}>
-          {sending
-            ? `Envoi de ${sending}`
-            : count === 0
-              ? "Ajoutez une URL, un texte ou un fichier pour lancer."
-              : ""}
+          {sending ? t.sendingItem(sending) : count === 0 ? t.addArticle : ""}
         </p>
       </div>
       {errors.length > 0 && (

@@ -5,6 +5,7 @@ import { JobDetail } from "./components/job-detail.tsx";
 import { JobList } from "./components/job-list.tsx";
 import { NewJob } from "./components/new-job.tsx";
 import { SettingsPage } from "./components/settings.tsx";
+import { type Locale, locale, setLocale, t } from "./i18n.ts";
 
 export type Navigate = (to: string) => void;
 
@@ -66,7 +67,7 @@ function useJobs() {
         timer = setTimeout(load, active ? 1500 : 6000);
       } catch (e) {
         if (stopped) return;
-        setError(`Liste indisponible : ${(e as Error).message}. Nouvel essai dans 4 s.`);
+        setError(t.listUnavailable((e as Error).message));
         timer = setTimeout(load, 4000);
       }
     };
@@ -81,36 +82,76 @@ function useJobs() {
   return { jobs, error, refresh };
 }
 
+const LANGUAGES: { id: Locale; label: string }[] = [
+  { id: "en", label: "English" },
+  { id: "fr", label: "Français" },
+];
+
+/** Two radios styled as a segmented control; each language is named in itself. */
+function LanguageSwitch(props: { value: Locale; onChange: (next: Locale) => void }) {
+  return (
+    <fieldset className="mt-2 flex items-center justify-between gap-2 border-t px-1.5 pt-2">
+      <legend className="float-left text-[12.5px] text-faint">{t.language}</legend>
+      <div className="flex rounded-md bg-fill p-0.5">
+        {LANGUAGES.map((l) => (
+          <label
+            key={l.id}
+            lang={l.id}
+            className="cursor-pointer rounded-[5px] px-2 py-0.5 text-[12px] text-muted-foreground transition-colors duration-[140ms] hover:text-foreground has-[:checked]:bg-card has-[:checked]:text-foreground has-[:checked]:shadow-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+          >
+            <input
+              type="radio"
+              name="ui-language"
+              value={l.id}
+              checked={props.value === l.id}
+              onChange={() => props.onChange(l.id)}
+              className="sr-only"
+            />
+            {l.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function App() {
   const [path, go] = usePath();
   const { jobs, error, refresh } = useJobs();
   const [types, setTypes] = useState<ReportTypeView[]>([]);
   const [actions, setActions] = useState<ReportTypeView[]>([]);
+  const [lang, setLang] = useState(locale);
+  const switchLang = (next: Locale) => {
+    setLocale(next);
+    setLang(next);
+  };
   useEffect(() => {
+    void lang; // built-in labels are translated on load
     api.types().then(setTypes, () => setTypes([]));
     api.actions().then(setActions, () => setActions([]));
-  }, []);
+  }, [lang]);
 
   const jobId = /^\/jobs\/([\w-]+)$/.exec(path)?.[1] ?? null;
   const job = jobId ? (jobs?.find((j) => j.id === jobId) ?? null) : null;
 
   useEffect(() => {
+    void lang;
     document.title =
       path === "/settings"
-        ? "Réglages · videorecap"
+        ? `${t.settings} · videorecap`
         : job
           ? `${job.title} · videorecap`
           : "videorecap";
-  }, [path, job]);
+  }, [path, job, lang]);
 
   let main: ReactNode;
   if (path === "/settings") main = <SettingsPage />;
   else if (jobId && jobs && !job)
     main = (
       <p className="px-8 py-10 text-text">
-        Ce traitement n'existe plus.{" "}
+        {t.jobGone}{" "}
         <Link to="/" go={go} className="text-info underline">
-          Lancer un nouveau compte rendu
+          {t.startNewReport}
         </Link>
       </p>
     );
@@ -156,17 +197,18 @@ export function App() {
           </span>
           videorecap
         </Link>
-        <nav aria-label="Principal" className="space-y-px">
+        <nav aria-label={t.mainNav} className="space-y-px">
           <Link to="/" go={go} current={path === "/"} className={nav}>
             <Plus aria-hidden="true" />
-            Nouveau compte rendu
+            {t.newReport}
           </Link>
           <Link to="/settings" go={go} current={path === "/settings"} className={nav}>
             <Settings2 aria-hidden="true" />
-            Réglages
+            {t.settings}
           </Link>
         </nav>
         <JobList jobs={jobs} error={error} selectedId={jobId} go={go} />
+        <LanguageSwitch value={lang} onChange={switchLang} />
       </aside>
       <main className="min-w-0">{main}</main>
     </div>

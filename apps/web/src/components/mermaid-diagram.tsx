@@ -1,5 +1,6 @@
 import type { Mermaid } from "mermaid";
 import { useEffect, useId, useState } from "react";
+import { t } from "../i18n.ts";
 import { Skeleton } from "./ui/skeleton.tsx";
 
 let loading: Promise<Mermaid> | null = null;
@@ -76,13 +77,13 @@ export function MermaidDiagram({ code }: { code: string }) {
   }, [code, id]);
 
   if (state === null) {
-    return <Skeleton aria-busy="true" aria-label="Dessin du schéma" className="my-4 h-56" />;
+    return <Skeleton aria-busy="true" aria-label={t.drawingDiagram} className="my-4 h-56" />;
   }
   if ("error" in state) {
     return (
       <figure className="my-4 space-y-2">
         <figcaption role="alert" className="text-[13px] text-destructive">
-          Schéma illisible, le code produit par le moteur est affiché tel quel.
+          {t.diagramUnreadable}
         </figcaption>
         <pre>
           <code>{code}</code>

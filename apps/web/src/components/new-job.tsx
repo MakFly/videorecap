@@ -1,6 +1,7 @@
 import { Upload, X } from "lucide-react";
 import { type DragEvent, type FormEvent, type ReactNode, useId, useState } from "react";
 import { api, type ReportTypeView } from "../api.ts";
+import { t } from "../i18n.ts";
 import { NewArticle } from "./new-article.tsx";
 import { Button } from "./ui/button.tsx";
 import { Checkbox } from "./ui/checkbox.tsx";
@@ -23,12 +24,12 @@ export function NewJob(props: {
   const [mode, setMode] = useState<Mode>("video");
   const switcher = (
     <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-      <TabsList variant="line" aria-label="Que traiter" className="rounded-none border-b p-0">
+      <TabsList variant="line" aria-label={t.whatToProcess} className="rounded-none border-b p-0">
         <TabsTrigger value="video" className="flex-none px-3">
-          Vidéo
+          {t.video}
         </TabsTrigger>
         <TabsTrigger value="article" className="flex-none px-3">
-          Article
+          {t.article}
         </TabsTrigger>
       </TabsList>
     </Tabs>
@@ -84,7 +85,7 @@ function NewVideo(props: {
       try {
         created.push((await api.createUrl(url, type, images, hint)).id);
       } catch (err) {
-        failed.push(`${url} : ${(err as Error).message}`);
+        failed.push(t.itemError(url, (err as Error).message));
       }
     }
     for (const file of files) {
@@ -92,7 +93,7 @@ function NewVideo(props: {
       try {
         created.push((await api.createFile(file, type, images, hint)).id);
       } catch (err) {
-        failed.push(`${file.name} : ${(err as Error).message}`);
+        failed.push(t.itemError(file.name, (err as Error).message));
       }
     }
     setSending(null);
@@ -114,12 +115,9 @@ function NewVideo(props: {
       {props.switcher}
       <header className="space-y-1">
         <h1 id={`${ids}-title`} className="text-[17px] font-medium">
-          Nouveau compte rendu
+          {t.newReport}
         </h1>
-        <p className="text-text">
-          Transcription locale avec Whisper, puis rédaction par le moteur choisi dans les réglages.
-          Les vidéos passent une par une, dans l'ordre d'arrivée.
-        </p>
+        <p className="text-text">{t.newVideoIntro}</p>
       </header>
 
       <div className="space-y-2">
@@ -139,11 +137,8 @@ function NewVideo(props: {
             <Upload aria-hidden="true" className="size-4" />
           </span>
           <span>
-            <span className="block font-medium">Déposer des vidéos ou des transcriptions</span>
-            <span className={`block ${hintText}`}>
-              Cliquer pour choisir, plusieurs à la fois. Un fichier .txt de lignes [mm:ss] saute la
-              transcription.
-            </span>
+            <span className="block font-medium">{t.dropVideos}</span>
+            <span className={`block ${hintText}`}>{t.dropVideosHint}</span>
           </span>
           <input
             id={`${ids}-files`}
@@ -158,7 +153,7 @@ function NewVideo(props: {
           />
         </label>
         {files.length > 0 && (
-          <ul className="space-y-px" aria-label="Fichiers choisis">
+          <ul className="space-y-px" aria-label={t.chosenFiles}>
             {files.map((f) => (
               <li
                 key={fileKey(f)}
@@ -171,7 +166,7 @@ function NewVideo(props: {
                   type="button"
                   variant="ghost"
                   size="icon-xs"
-                  aria-label={`Retirer ${f.name}`}
+                  aria-label={t.removeFile(f.name)}
                   onClick={() => setFiles((prev) => prev.filter((g) => fileKey(g) !== fileKey(f)))}
                 >
                   <X aria-hidden="true" />
@@ -183,7 +178,7 @@ function NewVideo(props: {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor={`${ids}-urls`}>URL de vidéos</Label>
+        <Label htmlFor={`${ids}-urls`}>{t.videoUrls}</Label>
         <Textarea
           id={`${ids}-urls`}
           name="urls"
@@ -194,12 +189,12 @@ function NewVideo(props: {
           spellCheck={false}
           className="min-h-20 font-mono text-[12px]"
         />
-        <p className={hintText}>Une URL par ligne.</p>
+        <p className={hintText}>{t.oneUrlPerLine}</p>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <Label htmlFor={`${ids}-type`}>Type de compte rendu</Label>
+          <Label htmlFor={`${ids}-type`}>{t.reportType}</Label>
           <Select value={type} onValueChange={setType}>
             <SelectTrigger id={`${ids}-type`} className="h-9 w-full">
               <SelectValue />
@@ -214,7 +209,7 @@ function NewVideo(props: {
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor={`${ids}-hint`}>Noms propres attendus</Label>
+          <Label htmlFor={`${ids}-hint`}>{t.expectedNames}</Label>
           <Input
             id={`${ids}-hint`}
             name="hint"
@@ -225,7 +220,7 @@ function NewVideo(props: {
             placeholder="Kévin, Bun, faster-whisper"
             className="h-9"
           />
-          <p className={hintText}>Facultatif : aide Whisper à les écrire juste.</p>
+          <p className={hintText}>{t.expectedNamesHint}</p>
         </div>
       </div>
 
@@ -237,25 +232,17 @@ function NewVideo(props: {
           className="mt-px"
         />
         <div className="space-y-1">
-          <Label htmlFor={`${ids}-images`}>Lire les images</Label>
-          <p className={hintText}>Diapositives et code à l'écran, 60 images au plus par vidéo.</p>
+          <Label htmlFor={`${ids}-images`}>{t.readImages}</Label>
+          <p className={hintText}>{t.readImagesHint}</p>
         </div>
       </div>
 
       <div className="flex items-center gap-3 border-t pt-5">
         <Button type="submit" disabled={count === 0 || sending !== null}>
-          {sending
-            ? "Envoi en cours"
-            : count > 1
-              ? `Lancer ${count} comptes rendus`
-              : "Lancer le compte rendu"}
+          {sending ? t.sending : count > 1 ? t.launchReports(count) : t.launchReport}
         </Button>
         <p role="status" className={`min-w-0 truncate ${hintText}`}>
-          {sending
-            ? `Envoi de ${sending}`
-            : count === 0
-              ? "Ajoutez un fichier ou une URL pour lancer."
-              : ""}
+          {sending ? t.sendingItem(sending) : count === 0 ? t.addFileOrUrl : ""}
         </p>
       </div>
       {errors.length > 0 && (

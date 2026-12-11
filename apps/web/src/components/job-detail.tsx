@@ -33,10 +33,9 @@ import {
   type JobView,
   type Reading,
   type ReportTypeView,
-  STATUS_LABELS,
-  STEP_LABELS,
 } from "../api.ts";
 import type { Navigate } from "../app.tsx";
+import { t } from "../i18n.ts";
 import { MermaidDiagram } from "./mermaid-diagram.tsx";
 import { Badge } from "./ui/badge.tsx";
 import { Button } from "./ui/button.tsx";
@@ -91,12 +90,12 @@ type StepView = {
 
 function stepView(job: JobView, step: JobView["steps"][number]): StepView {
   if (step.state === "done")
-    return { icon: Check, tone: "text-success", status: "Fini", bar: "bg-success", fill: 100 };
+    return { icon: Check, tone: "text-success", status: t.stepDone, bar: "bg-success", fill: 100 };
   if (step.state === "failed")
     return {
       icon: AlertTriangle,
       tone: "text-destructive",
-      status: "Échec",
+      status: t.stepFailed,
       bar: "bg-destructive",
       fill: 100,
     };
@@ -105,7 +104,7 @@ function stepView(job: JobView, step: JobView["steps"][number]): StepView {
     return {
       icon: LoaderCircle,
       tone: "text-info",
-      status: pct !== null ? `En cours, ${pct} %` : "En cours",
+      status: pct !== null ? t.stepRunningPct(pct) : t.stepRunning,
       bar: "bg-info",
       fill: pct,
     };
@@ -114,18 +113,18 @@ function stepView(job: JobView, step: JobView["steps"][number]): StepView {
     return {
       icon: Square,
       tone: "text-warning",
-      status: job.status === "stopped" ? "Arrêté ici" : "Interrompu ici",
+      status: job.status === "stopped" ? t.stoppedHere : t.interruptedHere,
       bar: "bg-warning",
       fill: 0,
     };
-  return { icon: CircleDashed, tone: "text-faint", status: "À venir", bar: "", fill: 0 };
+  return { icon: CircleDashed, tone: "text-faint", status: t.stepPending, bar: "", fill: 0 };
 }
 
 /** The pipeline as one strip: a cell per step, its state in words, a bar that fills as it runs. */
 function Steps({ job }: { job: JobView }) {
   return (
     <ol
-      aria-label="Étapes du traitement"
+      aria-label={t.jobSteps}
       className="grid gap-px overflow-hidden rounded-lg bg-border shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.09)] sm:auto-cols-fr sm:grid-flow-col"
     >
       {job.steps.map((step) => {
@@ -146,7 +145,7 @@ function Steps({ job }: { job: JobView }) {
               <span
                 className={`truncate font-medium ${step.state === "pending" && v.icon === CircleDashed ? "text-muted-foreground" : "text-foreground"}`}
               >
-                {STEP_LABELS[step.name]}
+                {t.steps[step.name]}
               </span>
             </div>
             <p className={`mt-1 pl-[22px] text-[12px] ${v.tone}`}>{v.status}</p>
@@ -399,21 +398,16 @@ function ImagesView({ id }: { id: string }) {
   if (error)
     return (
       <p role="alert" className="text-destructive">
-        Images indisponibles : {error}
+        {t.imagesUnavailable(error)}
       </p>
     );
   if (!readings)
     return (
       <p aria-busy="true" className="text-muted-foreground">
-        Chargement des images
+        {t.loadingImages}
       </p>
     );
-  if (readings.length === 0)
-    return (
-      <p className="text-muted-foreground">
-        Aucune image avec du texte utile n'a été retenue pour cette vidéo.
-      </p>
-    );
+  if (readings.length === 0) return <p className="text-muted-foreground">{t.noImages}</p>;
   return (
     <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
       {readings.map((r) => (
@@ -421,7 +415,7 @@ function ImagesView({ id }: { id: string }) {
           <figure>
             <img
               src={`/api/jobs/${id}/frames/${r.file}`}
-              alt={`Écran à ${r.t} s : ${r.text.slice(0, 120)}`}
+              alt={t.screenAt(r.t, r.text.slice(0, 120))}
               loading="lazy"
               className="aspect-video w-full rounded-lg bg-card object-contain shadow-card"
             />
@@ -478,9 +472,9 @@ export function JobDetail(props: {
         shownAction ? `${job.title} (${actionLabel(shownAction)})` : job.title,
         report.text,
       );
-      setNotice({ tone: "ok", text: "PDF téléchargé" });
+      setNotice({ tone: "ok", text: t.pdfDownloaded });
     } catch (e) {
-      setNotice({ tone: "bad", text: `PDF impossible : ${(e as Error).message}` });
+      setNotice({ tone: "bad", text: t.pdfFailed((e as Error).message) });
     } finally {
       setPdfBusy(false);
     }
@@ -526,33 +520,33 @@ export function JobDetail(props: {
   const tabs: { id: Tab; label: string }[] = article
     ? [
         ...outputTabs.map((id) => ({ id: `out:${id}`, label: actionLabel(id) })),
-        { id: "original", label: "Original" },
+        { id: "original", label: t.original },
       ]
     : [
-        { id: "report", label: "Compte rendu" },
-        { id: "transcript", label: "Transcription" },
-        ...(job.images ? [{ id: "images" as Tab, label: "Images" }] : []),
+        { id: "report", label: t.report },
+        { id: "transcript", label: t.transcript },
+        ...(job.images ? [{ id: "images" as Tab, label: t.images }] : []),
       ];
 
   const stats: { label: string; value: string }[] = article
     ? [
-        { label: "Action", value: typeLabel },
-        { label: "Langue du résultat", value: job.targetLanguage ?? "français" },
-        { label: "Créé", value: formatDate(job.createdAt) },
-        { label: "Disque", value: formatBytes(job.sizeBytes) },
+        { label: t.action, value: typeLabel },
+        { label: t.outputLanguage, value: job.targetLanguage ?? t.fromSettings },
+        { label: t.created, value: formatDate(job.createdAt) },
+        { label: t.disk, value: formatBytes(job.sizeBytes) },
       ]
     : [
-        { label: "Type", value: typeLabel },
+        { label: t.type, value: typeLabel },
         {
-          label: "Transcription",
+          label: t.transcript,
           value: job.device
-            ? `${job.device.replace(/^cuda\b/, "GPU").replace(/^cpu\b/, "processeur")}${job.language ? `, ${job.language}` : ""}`
+            ? `${job.device.replace(/^cuda\b/, "GPU").replace(/^cpu\b/, t.cpu)}${job.language ? `, ${job.language}` : ""}`
             : job.source.kind === "transcript"
-              ? "fournie (.txt)"
-              : "pas encore",
+              ? t.transcriptProvided
+              : t.notYet,
         },
-        { label: "Créé", value: formatDate(job.createdAt) },
-        { label: "Disque", value: formatBytes(job.sizeBytes) },
+        { label: t.created, value: formatDate(job.createdAt) },
+        { label: t.disk, value: formatBytes(job.sizeBytes) },
       ];
   const choices = article ? props.actions : props.types;
 
@@ -566,7 +560,7 @@ export function JobDetail(props: {
           <p className="min-w-0 truncate text-[12px] text-muted-foreground">
             {(job.source.kind === "url" || job.source.kind === "page") &&
             job.source.url === job.title ? (
-              "Titre lu au téléchargement"
+              t.titleFromDownload
             ) : job.source.kind === "url" || job.source.kind === "page" ? (
               <a
                 href={job.source.url}
@@ -582,16 +576,16 @@ export function JobDetail(props: {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <Badge variant={STATUS_BADGE[job.status]}>{STATUS_LABELS[job.status]}</Badge>
+          <Badge variant={STATUS_BADGE[job.status]}>{t.statuses[job.status]}</Badge>
           {active && (
             <Button
               type="button"
               variant="outline"
               disabled={busy}
-              onClick={() => act(() => api.stop(job.id), "Arrêt demandé")}
+              onClick={() => act(() => api.stop(job.id), t.stopRequested)}
             >
               <Square aria-hidden="true" className="size-3.5 fill-current" />
-              Arrêter
+              {t.stop}
             </Button>
           )}
         </div>
@@ -611,7 +605,7 @@ export function JobDetail(props: {
         ))}
       </dl>
 
-      <section aria-label="Avancement" className="space-y-3 print:hidden">
+      <section aria-label={t.progress} className="space-y-3 print:hidden">
         <Steps job={job} />
         {job.status === "failed" && job.error && (
           <div
@@ -622,17 +616,8 @@ export function JobDetail(props: {
             <span className="min-w-0 flex-1 break-words">{job.error}</span>
           </div>
         )}
-        {job.status === "interrupted" && (
-          <p className="text-text">
-            L'app s'est arrêtée pendant ce traitement. Il reprendra à la première étape non finie.
-          </p>
-        )}
-        {job.status === "stopped" && (
-          <p className="text-text">
-            Arrêté à votre demande. « Reprendre » repart de la première étape non finie, sans
-            refaire les étapes déjà faites.
-          </p>
-        )}
+        {job.status === "interrupted" && <p className="text-text">{t.interruptedNote}</p>}
+        {job.status === "stopped" && <p className="text-text">{t.stoppedNote}</p>}
       </section>
 
       <div className="flex flex-wrap items-center gap-2 print:hidden">
@@ -640,10 +625,10 @@ export function JobDetail(props: {
           <Button
             type="button"
             disabled={busy}
-            onClick={() => act(() => api.resume(job.id), "Traitement relancé")}
+            onClick={() => act(() => api.resume(job.id), t.jobRestarted)}
           >
             <RotateCcw aria-hidden="true" />
-            Reprendre
+            {t.resume}
           </Button>
         )}
         {reportReady && (
@@ -657,7 +642,7 @@ export function JobDetail(props: {
                 }
               >
                 <Download aria-hidden="true" />
-                Télécharger le .md
+                {t.downloadMd}
               </a>
             </Button>
             <Button
@@ -670,16 +655,14 @@ export function JobDetail(props: {
                   () =>
                     setNotice({
                       tone: "ok",
-                      text: shownAction
-                        ? `${actionLabel(shownAction)} copié`
-                        : "Compte rendu copié",
+                      text: shownAction ? t.copied(actionLabel(shownAction)) : t.reportCopied,
                     }),
-                  () => setNotice({ tone: "bad", text: "Copie refusée par le navigateur" }),
+                  () => setNotice({ tone: "bad", text: t.copyRefused }),
                 )
               }
             >
               <Copy aria-hidden="true" />
-              Copier
+              {t.copy}
             </Button>
             <Button
               type="button"
@@ -692,7 +675,7 @@ export function JobDetail(props: {
               ) : (
                 <FileDown aria-hidden="true" />
               )}
-              {pdfBusy ? "Préparation du PDF" : "Exporter en PDF"}
+              {pdfBusy ? t.preparingPdf : t.exportPdf}
             </Button>
           </>
         )}
@@ -700,7 +683,7 @@ export function JobDetail(props: {
           <Button asChild variant="secondary">
             <a href={`/api/jobs/${job.id}/transcript?download=1`}>
               <Download aria-hidden="true" />
-              Transcription .txt
+              {t.transcriptTxt}
             </a>
           </Button>
         )}
@@ -708,7 +691,7 @@ export function JobDetail(props: {
           <Button asChild variant="secondary">
             <a href={`/api/jobs/${job.id}/article?download=1`}>
               <Download aria-hidden="true" />
-              Original .md
+              {t.originalMd}
             </a>
           </Button>
         )}
@@ -717,7 +700,7 @@ export function JobDetail(props: {
             <Select value={redoType} onValueChange={setRedoType}>
               <SelectTrigger
                 id={`${ids}-redo`}
-                aria-label={article ? "Action à lancer" : "Type pour refaire le compte rendu"}
+                aria-label={article ? t.actionToRun : t.redoType}
                 className="h-9 rounded-full py-0"
               >
                 <SelectValue />
@@ -740,17 +723,15 @@ export function JobDetail(props: {
                     await api.redo(job.id, redoType);
                     if (article) setTab(`out:${redoType}`);
                   },
-                  article
-                    ? "Action lancée, sans relire la page"
-                    : "Rédaction relancée, sans retranscrire",
+                  article ? t.actionStarted : t.reportRestarted,
                 )
               }
             >
               {article
                 ? job.outputs.includes(redoType)
-                  ? "Refaire cette action"
-                  : "Lancer cette action"
-                : "Refaire le compte rendu"}
+                  ? t.redoAction
+                  : t.runAction
+                : t.redoReport}
             </Button>
           </span>
         )}
@@ -765,13 +746,13 @@ export function JobDetail(props: {
                   act(async () => {
                     await api.remove(job.id);
                     props.go("/");
-                  }, "Traitement supprimé")
+                  }, t.jobDeleted)
                 }
               >
-                Supprimer ({formatBytes(job.sizeBytes)})
+                {t.deleteSize(formatBytes(job.sizeBytes))}
               </Button>
               <Button type="button" variant="ghost" onClick={() => setConfirmDelete(false)}>
-                Annuler
+                {t.cancel}
               </Button>
             </span>
           ) : (
@@ -782,7 +763,7 @@ export function JobDetail(props: {
               className="ml-auto hover:text-destructive"
             >
               <Trash2 aria-hidden="true" />
-              Supprimer
+              {t.delete}
             </Button>
           ))}
       </div>
@@ -796,7 +777,7 @@ export function JobDetail(props: {
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-5">
         <TabsList
           variant="line"
-          aria-label="Contenu du traitement"
+          aria-label={t.jobContent}
           className="w-full justify-start rounded-none border-b p-0 print:hidden"
         >
           {tabs.map((t) => (
@@ -809,15 +790,13 @@ export function JobDetail(props: {
           <TabsContent key={id} value={`out:${id}`} className="pb-16">
             {!job.outputs.includes(id) ? (
               <p className="max-w-[60ch] text-text">
-                {active && job.type === id
-                  ? "Le résultat s'affichera ici à la fin de la rédaction. Les étapes ci-dessus avancent pendant ce temps."
-                  : "Pas encore de résultat pour cette action. Reprenez le traitement ou lancez l'action."}
+                {active && job.type === id ? t.resultPending : t.noResult}
               </p>
             ) : shownAction === id && report?.state === "ok" ? (
               <ReportView text={report.text} article onAnchor={openAnchor} />
             ) : report?.state === "error" ? (
               <p role="alert" className="text-destructive">
-                Résultat illisible : {report.message}
+                {t.resultUnreadable(report.message)}
               </p>
             ) : (
               <div aria-busy="true" className="max-w-[72ch] space-y-3">
@@ -831,32 +810,28 @@ export function JobDetail(props: {
         {article && (
           <TabsContent value="original" className="pb-16">
             {!articleReady ? (
-              <p className="text-text">L'article n'est pas encore extrait de la page.</p>
+              <p className="text-text">{t.articleNotExtracted}</p>
             ) : original?.state === "ok" ? (
               <OriginalView text={original.text} target={target} />
             ) : original?.state === "error" ? (
               <p role="alert" className="text-destructive">
-                Article illisible : {original.message}
+                {t.articleUnreadable(original.message)}
               </p>
             ) : (
               <p aria-busy="true" className="text-muted-foreground">
-                Chargement de l'article
+                {t.loadingArticle}
               </p>
             )}
           </TabsContent>
         )}
         <TabsContent value="report" className="pb-16">
           {!done("report") ? (
-            <p className="max-w-[60ch] text-text">
-              {active
-                ? "Le compte rendu s'affichera ici à la fin de la rédaction. Les étapes ci-dessus avancent pendant ce temps."
-                : "Pas de compte rendu pour ce traitement. Reprenez-le ou refaites la rédaction."}
-            </p>
+            <p className="max-w-[60ch] text-text">{active ? t.reportPending : t.noReport}</p>
           ) : report?.state === "ok" ? (
             <ReportView text={report.text} article={false} onAnchor={openAnchor} />
           ) : report?.state === "error" ? (
             <p role="alert" className="text-destructive">
-              Compte rendu illisible : {report.message}
+              {t.reportUnreadable(report.message)}
             </p>
           ) : (
             <div aria-busy="true" className="max-w-[72ch] space-y-3">
@@ -868,16 +843,16 @@ export function JobDetail(props: {
         </TabsContent>
         <TabsContent value="transcript" className="pb-16">
           {!done("transcript") ? (
-            <p className="text-text">La transcription n'est pas encore prête.</p>
+            <p className="text-text">{t.transcriptNotReady}</p>
           ) : transcript?.state === "ok" ? (
             <TranscriptView text={transcript.text} target={target} />
           ) : transcript?.state === "error" ? (
             <p role="alert" className="text-destructive">
-              Transcription illisible : {transcript.message}
+              {t.transcriptUnreadable(transcript.message)}
             </p>
           ) : (
             <p aria-busy="true" className="text-muted-foreground">
-              Chargement de la transcription
+              {t.loadingTranscript}
             </p>
           )}
         </TabsContent>
@@ -886,7 +861,7 @@ export function JobDetail(props: {
             {done("vision") ? (
               <ImagesView id={job.id} />
             ) : (
-              <p className="text-text">La lecture des images n'est pas encore faite.</p>
+              <p className="text-text">{t.imagesNotRead}</p>
             )}
           </TabsContent>
         )}
